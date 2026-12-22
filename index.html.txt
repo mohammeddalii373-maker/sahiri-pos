@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منظومة السحيري لقطع الغيار والاستعمال الأوروبي</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #16202a;
+      --muted: #5c6b7a;
+      --primary: #0f5c9c;
+      --primary-dark: #093d69;
+      --accent: #0d9488;
+      --danger: #c62828;
+      --border: #dce3ec;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; font-family: "Segoe UI", Tahoma, Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: var(--card); border-bottom: 1px solid var(--border);
+      padding: 12px 18px; display: flex; flex-wrap: wrap; gap: 10px;
+      align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 20;
+    }
+    .brand { font-weight: 700; font-size: 18px; color: var(--primary-dark); }
+    .top-tabs, .nav-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    button, input, select {
+      border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 14px;
+    }
+    button { background: var(--primary); color: #fff; border: none; cursor: pointer; font-weight: 600; }
+    button:hover { background: var(--primary-dark); }
+    button.secondary { background: #e2e8f0; color: #0f172a; }
+    button.danger { background: var(--danger); }
+    button.accent { background: var(--accent); }
+    .container { max-width: 1260px; margin: 18px auto; padding: 0 14px 40px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px; margin-bottom: 14px;
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+    .kpi { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .kpi .label { color: var(--muted); font-size: 12px; }
+    .kpi .val { font-size: 20px; font-weight: 700; margin-top: 4px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px; text-align: right; }
+    th { background: #f1f5f9; }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 12px; display: inline-block; }
+    .ok { background: #dcfce7; color: #166534; }
+    .sold { background: #fee2e2; color: #991b1b; }
+    .pending { background: #fef3c7; color: #92400e; }
+    .hidden { display: none !important; }
+    .parts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 6px; margin-top: 8px; }
+    .part-chip {
+      border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px;
+      display: flex; justify-content: space-between; align-items: center; background: #fff; font-size: 12px;
+    }
+    .login-box { max-width: 380px; margin: 70px auto; }
+    .status-pill { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: #e2e8f0; }
+    @media print {
+      header, .nav-tabs, .no-print { display: none !important; }
+      body { background: #fff; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="loginView" class="card login-box">
+  <h2 style="margin-top:0">تسجيل الدخول</h2>
+  <div class="grid" style="grid-template-columns:1fr">
+    <input id="loginUser" placeholder="اسم المستخدم (admin أو seller)" />
+    <input id="loginPass" type="password" placeholder="كلمة المرور" />
+    <button onclick="login()">دخول</button>
+  </div>
+  <p style="color:var(--muted);font-size:12px;margin-bottom:0">
+    الافتراضي: admin / 123456 — seller / 123456 (غيّرها بعد النجاح)
+  </p>
+</div>
+
+<div id="appView" class="hidden">
+  <header>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <div class="brand">السحيري لقطع الغيار</div>
+      <div class="top-tabs">
+        <button id="topTabNew" class="secondary" onclick="switchTopSection('new')">القطع الجديدة</button>
+        <button id="topTabEuro" class="secondary" onclick="switchTopSection('euro')">الاستعمال الأوروبي</button>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span id="syncBadge" class="status-pill">غير متصل</span>
+      <span id="userBadge" class="status-pill"></span>
+      <button class="secondary" onclick="syncNow()">مزامنة الآن</button>
+      <button class="danger" onclick="logout()">خروج</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="nav-tabs" style="margin-bottom:12px">
+      <button class="secondary" onclick="showPage('pos')">البيع السريع</button>
+      <button class="secondary" onclick="showPage('sales')">المبيعات والاسترجاع</button>
+      <button class="secondary" onclick="showPage('expenses')">مصروفات المحل</button>
+      <button class="secondary" onclick="showPage('withdrawals')">مسحوبات البائع</button>
+      <button class="secondary admin-only" onclick="showPage('inventory')">الجرد والمخزن</button>
+      <button class="secondary admin-only" onclick="showPage('capital')">رأس المال</button>
+      <button class="secondary admin-only" onclick="showPage('settings')">الإعدادات والمزامنة</button>
+    </div>
+
+    <!-- قسم القطع الجديدة -->
+    <section id="sectionNew" class="card">
+      <h3 style="margin-top:0">إدارة القطع الجديدة</h3>
+      <div class="grid">
+        <input id="newName" placeholder="اسم القطعة الجديدة" />
+        <input id="newCode" placeholder="رقم / كود القطعة" />
+        <input id="newQty" type="number" min="0" placeholder="الكمية" />
+        <input id="newBuy" class="admin-only" type="number" min="0" placeholder="سعر الشراء" />
+        <input id="newSell" type="number" min="0" placeholder="سعر البيع" />
+        <button onclick="addNewPart()">إضافة قطعة جديدة</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>القطعة</th><th>الكود</th><th>الكمية</th>
+            <th class="admin-only">سعر الشراء</th><th>سعر البيع</th><th>إجراء</th>
+          </tr>
+        </thead>
+        <tbody id="newPartsBody"></tbody>
+      </table>
+    </section>
+
+    <!-- قسم الاستعمال الأوروبي -->
+    <section id="sectionEuro" class="card hidden">
+      <h3 style="margin-top:0">إدارة الاستعمال الأوروبي (قطعة عادية / مقدمة)</h3>
+      <div class="grid">
+        <input id="euroTitle" placeholder="اسم الصنف (مثال: مقدمة كامري أو مراية)" />
+        <select id="euroType" onchange="toggleFrontPartsBox()">
+          <option value="normal">قطعة عادية (لا تنفك)</option>
+          <option value="front">مقدمة (قابلة للتفكيك أو البيع كاملة)</option>
+        </select>
+        <input id="euroBuy" class="admin-only" type="number" min="0" placeholder="سعر الشراء الإجمالي" />
+        <input id="euroPrice" type="number" min="0" placeholder="السعر الإجمالي في المخزن" />
+        <button onclick="addEuroItem()">إضافة إلى الاستعمال الأوروبي</button>
+      </div>
+
+      <div id="frontPartsBox" class="card hidden" style="margin-top:10px;background:#f8fafc">
+        <strong>أقسام المقدمة الافتراضية (يمكنك تعديل السعر التقديري لكل جزء):</strong>
+        <div id="frontPartsInputs" class="parts-grid"></div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>الصنف</th><th>النوع</th><th class="admin-only">سعر الشراء</th>
+            <th>القيمة المتبقية بالمخزن</th><th>الحالة / التفاصيل</th><th>إجراء</th>
+          </tr>
+        </thead>
+        <tbody id="euroBody"></tbody>
+      </table>
+    </section>
+
+    <!-- البيع السريع -->
+    <section id="page-pos" class="card">
+      <h3 style="margin-top:0">البيع السريع</h3>
+      <div class="grid" style="margin-bottom:10px">
+        <select id="posSource" onchange="renderPosItems()">
+          <option value="all">الكل (جديد + استعمال أوروبي)</option>
+          <option value="new">القطع الجديدة فقط</option>
+          <option value="euro">الاستعمال الأوروبي فقط</option>
+        </select>
+        <select id="posItemSelect" onchange="onPosItemChange()"></select>
+        <select id="posFrontMode" class="hidden" onchange="renderPosFrontParts()">
+          <option value="full">بيع المقدمة كاملة</option>
+          <option value="part">بيع قطعة مفككة من المقدمة</option>
+        </select>
+        <select id="posFrontPartSelect" class="hidden" onchange="onFrontPartSelectChange()"></select>
+        <input id="posQty" type="number" min="1" value="1" placeholder="الكمية" />
+        <input id="posPrice" type="number" min="0" placeholder="سعر البيع (لمرة واحدة)" />
+        <button class="accent" onclick="completeSale()">إتمام البيع وطباعة الفاتورة</button>
+      </div>
+      <div id="invoiceBox" class="card hidden" style="background:#fffef5"></div>
+    </section>
+
+    <!-- المبيعات والاسترجاع -->
+    <section id="page-sales" class="card hidden">
+      <h3 style="margin-top:0">المبيعات والاسترجاع</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>رقم الفاتورة</th><th>التاريخ</th><th>الصنف</th><th>النوع</th>
+            <th>الكمية</th><th>الإجمالي</th><th class="admin-only">الربح</th><th>إجراء</th>
+          </tr>
+        </thead>
+        <tbody id="salesBody"></tbody>
+      </table>
+    </section>
+
+    <!-- مصروفات المحل -->
+    <section id="page-expenses" class="card hidden">
+      <h3 style="margin-top:0">مصروفات المحل</h3>
+      <div class="grid">
+        <input id="expTitle" placeholder="بيان المصروف" />
+        <input id="expAmount" type="number" min="0" placeholder="المبلغ" />
+        <input id="expPerson" placeholder="اسم الشخص" />
+        <button onclick="addExpense()">تسجيل مصروف</button>
+      </div>
+      <table>
+        <thead><tr><th>التاريخ</th><th>البيان</th><th>الشخص</th><th>المبلغ</th></tr></thead>
+        <tbody id="expensesBody"></tbody>
+      </table>
+    </section>
+
+    <!-- مسحوبات البائع -->
+    <section id="page-withdrawals" class="card hidden">
+      <h3 style="margin-top:0">مسحوبات البائع</h3>
+      <div class="grid">
+        <input id="wdPerson" placeholder="اسم البائع" />
+        <input id="wdAmount" type="number" min="0" placeholder="المبلغ" />
+        <input id="wdNote" placeholder="ملاحظة" />
+        <button onclick="addWithdrawal()">تسجيل سحوبة</button>
+      </div>
+      <table>
+        <thead><tr><th>التاريخ</th><th>الاسم</th><th>المبلغ</th><th>ملاحظة</th></tr></thead>
+        <tbody id="withdrawalsBody"></tbody>
+      </table>
+    </section>
+
+    <!-- الجرد والمخزن (أدمن فقط) -->
+    <section id="page-inventory" class="card hidden admin-only">
+      <h3 style="margin-top:0">الجرد العام والمؤشرات</h3>
+      <div class="grid" id="kpiGrid"></div>
+    </section>
+
+    <!-- رأس المال (دخول وخروج بالاسم - أدمن فقط) -->
+    <section id="page-capital" class="card hidden admin-only">
+      <h3 style="margin-top:0">رأس المال (دخول وخروج بالاسم)</h3>
+      <div class="grid">
+        <select id="capType">
+          <option value="in">دخول (إضافة رأس مال)</option>
+          <option value="out">خروج (سحب من رأس المال)</option>
+        </select>
+        <input id="capPerson" placeholder="اسم الشخص (من أضاف أو سحب)" />
+        <input id="capAmount" type="number" min="0" placeholder="المبلغ" />
+        <input id="capNote" placeholder="ملاحظة" />
+        <button onclick="addCapitalTx()">تسجيل حركة رأس المال</button>
+      </div>
+      <table>
+        <thead><tr><th>التاريخ</th><th>النوع</th><th>الاسم</th><th>المبلغ</th><th>ملاحظة</th></tr></thead>
+        <tbody id="capitalBody"></tbody>
+      </table>
+    </section>
+
+    <!-- الإعدادات والمزامنة (أدمن فقط) -->
+    <section id="page-settings" class="card hidden admin-only">
+      <h3 style="margin-top:0">إعدادات المزامنة والأمان</h3>
+      <div class="grid">
+        <input id="cfgProjectId" placeholder="Firebase Firestore Project ID" />
+        <label style="display:flex;align-items:center;gap:6px">
+          <input id="cfgAutoSync" type="checkbox" checked /> تفعيل المزامنة التلقائية
+        </label>
+        <button onclick="saveSettings()">حفظ الإعدادات</button>
+      </div>
+      <hr style="margin:14px 0;border:none;border-top:1px solid var(--border)" />
+      <div class="grid">
+        <input id="newAdminPass" placeholder="كلمة مرور جديدة لـ admin" />
+        <input id="newSellerPass" placeholder="كلمة مرور جديدة لـ seller" />
+        <button onclick="updatePasswords()">تحديث كلمات المرور</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+const FRONT_PARTS_TEMPLATE = [
+  "فنار يمين", "فنار يسار", "فلطور يمين", "فلطور يسار",
+  "ماسكارينا", "براونطي", "صدر", "رادياتوري ما",
+  "رادياتوري مكيف", "مروحة", "مغطى رادياتوري"
+];
+
+const STORAGE_KEY = "sahiri_pos_state_v2";
+const SESSION_KEY = "sahiri_pos_session_v2";
+
+function defaultState() {
+  return {
+    users: { admin: "123456", seller: "123456" },
+    settings: { projectId: "", autoSync: true, needsSync: false, updatedAt: new Date().toISOString() },
+    newParts: [],
+    euroItems: [],
+    sales: [],
+    expenses: [],
+    withdrawals: [],
+    capital: []
+  };
+}
+
+let state = loadState();
+let currentUser = sessionStorage.getItem(SESSION_KEY) || null;
+let syncTimer = null;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? { ...defaultState(), ...JSON.parse(raw) } : defaultState();
+  } catch {
+    return defaultState();
+  }
+}
+
+function saveState(markCloud = true) {
+  state.settings.updatedAt = new Date().toISOString();
+  if (markCloud) state.settings.needsSync = true;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  renderAll();
+  if (markCloud && state.settings.autoSync && navigator.onLine) pushCloudState();
+}
+
+function login() {
+  const u = document.getElementById("loginUser").value.trim();
+  const p = document.getElementById("loginPass").value;
+  if (!state.users[u] || state.users[u] !== p) return alert("بيانات الدخول غير صحيحة");
+  currentUser = u;
+  sessionStorage.setItem(SESSION_KEY, u);
+  initApp();
+}
+
+function logout() {
+  currentUser = null;
+  sessionStorage.removeItem(SESSION_KEY);
+  document.getElementById("appView").classList.add("hidden");
+  document.getElementById("loginView").classList.remove("hidden");
+}
+
+function initApp() {
+  document.getElementById("loginView").classList.add("hidden");
+  document.getElementById("appView").classList.remove("hidden");
+  const isAdmin = currentUser === "admin";
+  document.querySelectorAll(".admin-only").forEach(el => el.classList.toggle("hidden", !isAdmin));
+  document.getElementById("userBadge").textContent = isAdmin ? "المسؤول (admin)" : "البائع (seller)";
+  buildFrontPartsInputs();
+  switchTopSection("new");
+  showPage("pos");
+  renderAll();
+  startSyncLoop();
+}
+
+function switchTopSection(sec) {
+  document.getElementById("sectionNew").classList.toggle("hidden", sec !== "new");
+  document.getElementById("sectionEuro").classList.toggle("hidden", sec !== "euro");
+  document.getElementById("topTabNew").classList.toggle("secondary", sec !== "new");
+  document.getElementById("topTabEuro").classList.toggle("secondary", sec !== "euro");
+}
+
+function showPage(page) {
+  if (currentUser !== "admin" && ["inventory", "capital", "settings"].includes(page)) return;
+  ["pos", "sales", "expenses", "withdrawals", "inventory", "capital", "settings"].forEach(p => {
+    const el = document.getElementById("page-" + p);
+    if (el) el.classList.toggle("hidden", p !== page);
+  });
+}
+
+function toggleFrontPartsBox() {
+  const isFront = document.getElementById("euroType").value === "front";
+  document.getElementById("frontPartsBox").classList.toggle("hidden", !isFront);
+}
+
+function buildFrontPartsInputs() {
+  const box = document.getElementById("frontPartsInputs");
+  box.innerHTML = FRONT_PARTS_TEMPLATE.map((name, i) => `
+    <div class="part-chip">
+      <span>${name}</span>
+      <input type="number" min="0" value="0" data-part-idx="${i}" style="width:72px;padding:4px" placeholder="سعر" />
+    </div>
+  `).join("");
+}
+
+function addNewPart() {
+  const name = document.getElementById("newName").value.trim();
+  const code = document.getElementById("newCode").value.trim();
+  const qty = Number(document.getElementById("newQty").value || 0);
+  const buy = Number(document.getElementById("newBuy").value || 0);
+  const sell = Number(document.getElementById("newSell").value || 0);
+  if (!name || qty < 0) return alert("أدخل اسم القطعة والكمية");
+  state.newParts.push({ id: "N-" + Date.now(), name, code, qty, buy, sell });
+  document.getElementById("newName").value = "";
+  document.getElementById("newCode").value = "";
+  document.getElementById("newQty").value = "";
+  document.getElementById("newBuy").value = "";
+  document.getElementById("newSell").value = "";
+  saveState();
+}
+
+function addEuroItem() {
+  const title = document.getElementById("euroTitle").value.trim();
+  const type = document.getElementById("euroType").value;
+  const buy = Number(document.getElementById("euroBuy").value || 0);
+  const price = Number(document.getElementById("euroPrice").value || 0);
+  if (!title || price <= 0) return alert("أدخل اسم الصنف والسعر الإجمالي");
+
+  const parts = type === "front"
+    ? FRONT_PARTS_TEMPLATE.map((name, i) => {
+        const inp = document.querySelector(`[data-part-idx="${i}"]`);
+        return { name, price: Number(inp?.value || 0), sold: false };
+      })
+    : [];
+
+  state.euroItems.push({
+    id: "E-" + Date.now(),
+    title, type, buy,
+    origPrice: price,
+    remainingPrice: price,
+    soldFull: false,
+    parts
+  });
+  document.getElementById("euroTitle").value = "";
+  document.getElementById("euroBuy").value = "";
+  document.getElementById("euroPrice").value = "";
+  saveState();
+}
+
+function renderPosItems() {
+  const src = document.getElementById("posSource").value;
+  const sel = document.getElementById("posItemSelect");
+  const list = [];
+  if (src !== "euro") {
+    state.newParts.filter(p => p.qty > 0).forEach(p => {
+      list.push({ value: "new:" + p.id, label: `[جديد] ${p.name} (متاح: ${p.qty})`, price: p.sell });
+    });
+  }
+  if (src !== "new") {
+    state.euroItems.filter(e => !e.soldFull && e.remainingPrice > 0).forEach(e => {
+      const tag = e.type === "front" ? "مقدمة" : "قطعة عادية";
+      list.push({ value: "euro:" + e.id, label: `[أوروبي - ${tag}] ${e.title} (${e.remainingPrice})`, price: e.remainingPrice });
+    });
+  }
+  sel.innerHTML = list.map(o => `<option value="${o.value}" data-price="${o.price}">${o.label}</option>`).join("");
+  onPosItemChange();
+}
+
+function onPosItemChange() {
+  const val = document.getElementById("posItemSelect").value || "";
+  const [kind, id] = val.split(":");
+  const modeSel = document.getElementById("posFrontMode");
+  const partSel = document.getElementById("posFrontPartSelect");
+  const priceInp = document.getElementById("posPrice");
+
+  if (kind === "euro") {
+    const item = state.euroItems.find(x => x.id === id);
+    if (item && item.type === "front") {
+      modeSel.classList.remove("hidden");
+      renderPosFrontParts();
+      return;
+    }
+  }
+  modeSel.classList.add("hidden");
+  partSel.classList.add("hidden");
+  const opt = document.querySelector(`#posItemSelect option[value="${val}"]`);
+  if (opt) priceInp.value = opt.dataset.price || 0;
+}
+
+function renderPosFrontParts() {
+  const val = document.getElementById("posItemSelect").value || "";
+  const [, id] = val.split(":");
+  const item = state.euroItems.find(x => x.id === id);
+  const mode = document.getElementById("posFrontMode").value;
+  const partSel = document.getElementById("posFrontPartSelect");
+  const priceInp = document.getElementById("posPrice");
+
+  if (!item) return;
+  if (mode === "part") {
+    partSel.classList.remove("hidden");
+    const avail = item.parts
+      .map((p, origIdx) => ({ ...p, origIdx }))
+      .filter(p => !p.sold);
+    partSel.innerHTML = avail.map(p => `<option value="${p.origIdx}" data-price="${p.price}">${p.name} (${p.price})</option>`).join("");
+    onFrontPartSelectChange();
+  } else {
+    partSel.classList.add("hidden");
+    priceInp.value = item.remainingPrice;
+  }
+}
+
+function onFrontPartSelectChange() {
+  const partSel = document.getElementById("posFrontPartSelect");
+  const opt = partSel.options[partSel.selectedIndex];
+  document.getElementById("posPrice").value = opt ? (opt.dataset.price || 0) : 0;
+}
+
+function completeSale() {
+  const val = document.getElementById("posItemSelect").value;
+  if (!val) return alert("اختر صنفاً");
+  const [kind, id] = val.split(":");
+  const qty = Math.max(1, Number(document.getElementById("posQty").value || 1));
+  const unitPrice = Math.max(0, Number(document.getElementById("posPrice").value || 0));
+  const invNo = "INV-" + Date.now().toString().slice(-6);
+
+  let label = "";
+  let cost = 0;
+  let saleMode = "new";
+  let partIndex = null;
+  let prevRemaining = null;
+  let finalQty = qty;
+
+  if (kind === "new") {
+    const part = state.newParts.find(p => p.id === id);
+    if (!part || part.qty < qty) return alert("الكمية غير كافية");
+    part.qty -= qty;
+    cost = Number((part.buy * qty).toFixed(2));
+    label = part.name;
+    saleMode = "new";
+  } else {
+    const item = state.euroItems.find(x => x.id === id);
+    if (!item || item.soldFull) return alert("الصنف غير متاح");
+    finalQty = 1;
+    if (item.type === "front" && document.getElementById("posFrontMode").value === "part") {
+      const origIdx = Number(document.getElementById("posFrontPartSelect").value);
+      const chosen = item.parts[origIdx];
+      if (!chosen || chosen.sold) return alert("القطعة غير متاحة في المقدمة");
+      chosen.sold = true;
+      prevRemaining = item.remainingPrice;
+      item.remainingPrice = Math.max(0, item.remainingPrice - unitPrice);
+      if (item.remainingPrice === 0 || item.parts.every(p => p.sold)) item.soldFull = true;
+      label = `${item.title} - ${chosen.name}`;
+      saleMode = "euro-part";
+      partIndex = origIdx;
+      // تكلفة متناسبة للقطعة المفككة من سعر شراء المقدمة الأصلي
+      const baseOrig = item.origPrice || prevRemaining || 1;
+      cost = Number(((item.buy * (unitPrice / baseOrig)) || 0).toFixed(2));
+    } else {
+      prevRemaining = item.remainingPrice;
+      item.soldFull = true;
+      item.remainingPrice = 0;
+      label = `${item.title} (كاملة)`;
+      saleMode = "euro-full";
+      const baseOrig = item.origPrice || prevRemaining || 1;
+      cost = Number(((item.buy * (prevRemaining / baseOrig)) || item.buy).toFixed(2));
+    }
+  }
+
+  const total = Number((unitPrice * finalQty).toFixed(2));
+  const profit = Number((total - cost).toFixed(2));
+  state.sales.unshift({
+    invNo, date: new Date().toLocaleString("ar-LY"),
+    label, kind, saleMode, itemId: id, partIndex, prevRemaining,
+    qty: finalQty, total, cost, profit, refunded: false
+  });
+  saveState();
+  showInvoice(state.sales[0]);
+}
+
+function showInvoice(sale) {
+  const box = document.getElementById("invoiceBox");
+  box.classList.remove("hidden");
+  box.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <strong>فاتورة: ${sale.invNo}</strong><br/>
+        <span>التاريخ: ${sale.date}</span><br/>
+        <span>الصنف: ${sale.label} × ${sale.qty}</span><br/>
+        <strong>الإجمالي: ${sale.total}</strong>
+      </div>
+      <div style="border:2px solid #16202a;padding:8px 12px;font-size:12px;font-weight:700">QR: ${sale.invNo}</div>
+    </div>
+    <div class="no-print" style="margin-top:10px">
+      <button onclick="window.print()">طباعة الفاتورة</button>
+    </div>
+  `;
+}
+
+function refundSale(invNo) {
+  const s = state.sales.find(x => x.invNo === invNo);
+  if (!s || s.refunded) return;
+  if (!confirm(`هل تريد استرجاع الفاتورة ${invNo} وإعادة البضاعة للمخزن؟`)) return;
+
+  if (s.saleMode === "new") {
+    const part = state.newParts.find(p => p.id === s.itemId);
+    if (part) part.qty += s.qty;
+  } else if (s.saleMode === "euro-part") {
+    const item = state.euroItems.find(x => x.id === s.itemId);
+    if (item) {
+      if (s.partIndex !== null && item.parts[s.partIndex]) item.parts[s.partIndex].sold = false;
+      item.remainingPrice = Number((item.remainingPrice + s.total).toFixed(2));
+      item.soldFull = false;
+    }
+  } else if (s.saleMode === "euro-full") {
+    const item = state.euroItems.find(x => x.id === s.itemId);
+    if (item) {
+      item.soldFull = false;
+      item.remainingPrice = s.prevRemaining !== null ? s.prevRemaining : (item.origPrice || s.total);
+    }
+  }
+
+  s.refunded = true;
+  saveState();
+}
+
+function addExpense() {
+  const title = document.getElementById("expTitle").value.trim();
+  const amount = Number(document.getElementById("expAmount").value || 0);
+  const person = document.getElementById("expPerson").value.trim() || currentUser;
+  if (!title || amount <= 0) return;
+  state.expenses.unshift({ date: new Date().toLocaleString("ar-LY"), title, person, amount });
+  saveState();
+}
+
+function addWithdrawal() {
+  const person = document.getElementById("wdPerson").value.trim() || currentUser;
+  const amount = Number(document.getElementById("wdAmount").value || 0);
+  const note = document.getElementById("wdNote").value.trim();
+  if (amount <= 0) return;
+  state.withdrawals.unshift({ date: new Date().toLocaleString("ar-LY"), person, amount, note });
+  saveState();
+}
+
+function addCapitalTx() {
+  const type = document.getElementById("capType").value;
+  const person = document.getElementById("capPerson").value.trim();
+  const amount = Number(document.getElementById("capAmount").value || 0);
+  const note = document.getElementById("capNote").value.trim();
+  if (!person || amount <= 0) return alert("أدخل الاسم والمبلغ");
+  state.capital.unshift({ date: new Date().toLocaleString("ar-LY"), type, person, amount, note });
+  saveState();
+}
+
+function saveSettings() {
+  state.settings.projectId = document.getElementById("cfgProjectId").value.trim();
+  state.settings.autoSync = document.getElementById("cfgAutoSync").checked;
+  saveState();
+  alert("تم حفظ الإعدادات");
+}
+
+function updatePasswords() {
+  const a = document.getElementById("newAdminPass").value.trim();
+  const s = document.getElementById("newSellerPass").value.trim();
+  if (a) state.users.admin = a;
+  if (s) state.users.seller = s;
+  saveState();
+  alert("تم تحديث كلمات المرور");
+}
+
+async function pushCloudState() {
+  const pid = state.settings.projectId;
+  if (!pid || !navigator.onLine) return;
+  const url = `https://firestore.googleapis.com/v1/projects/${pid}/databases/(default)/documents/sahiri_state/main`;
+  try {
+    const res = await fetch(url, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        fields: {
+          payload: { stringValue: JSON.stringify(state) },
+          updatedAt: { stringValue: state.settings.updatedAt }
+        }
+      })
+    });
+    if (res.ok) {
+      state.settings.needsSync = false;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateSyncBadge("متزامن", "ok");
+    }
+  } catch {
+    updateSyncBadge("بانتظار المزامنة", "pending");
+  }
+}
+
+async function pullCloudState() {
+  const pid = state.settings.projectId;
+  if (!pid || !navigator.onLine || state.settings.needsSync) return;
+  const url = `https://firestore.googleapis.com/v1/projects/${pid}/databases/(default)/documents/sahiri_state/main`;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return;
+    const data = await res.json();
+    const raw = data?.fields?.payload?.stringValue;
+    if (!raw) return;
+    const remote = JSON.parse(raw);
+    if (new Date(remote.settings?.updatedAt || 0) > new Date(state.settings.updatedAt || 0)) {
+      state = { ...defaultState(), ...remote, settings: { ...remote.settings, needsSync: false } };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+      updateSyncBadge("محدّث من السحابة", "ok");
+    }
+  } catch {}
+}
+
+function syncNow() {
+  if (!navigator.onLine) return alert("لا يوجد إنترنت حالياً");
+  if (state.settings.needsSync) pushCloudState();
+  else pullCloudState();
+}
+
+function startSyncLoop() {
+  clearInterval(syncTimer);
+  syncTimer = setInterval(() => {
+    if (state.settings.autoSync && navigator.onLine) {
+      if (state.settings.needsSync) pushCloudState();
+      else pullCloudState();
+    }
+  }, 20000);
+}
+
+window.addEventListener("online", () => {
+  if (state.settings.autoSync && state.settings.needsSync) pushCloudState();
+  else pullCloudState();
+});
+
+function updateSyncBadge(text, cls) {
+  const b = document.getElementById("syncBadge");
+  b.textContent = text;
+  b.className = "badge " + cls;
+}
+
+function renderAll() {
+  const isAdmin = currentUser === "admin";
+  document.getElementById("cfgProjectId").value = state.settings.projectId || "";
+  document.getElementById("cfgAutoSync").checked = !!state.settings.autoSync;
+  updateSyncBadge(
+    !navigator.onLine ? "أوفلاين" : (state.settings.needsSync ? "بانتظار المزامنة" : "متزامن"),
+    !navigator.onLine || state.settings.needsSync ? "pending" : "ok"
+  );
+
+  document.getElementById("newPartsBody").innerHTML = state.newParts.map((p, i) => `
+    <tr>
+      <td>${p.name}</td><td>${p.code || "-"}</td><td>${p.qty}</td>
+      ${isAdmin ? `<td>${p.buy}</td>` : ""}<td>${p.sell}</td>
+      <td>${isAdmin ? `<button class="danger" onclick="state.newParts.splice(${i},1);saveState()">حذف</button>` : "-"}</td>
+    </tr>
+  `).join("");
+
+  document.getElementById("euroBody").innerHTML = state.euroItems.map((e, i) => {
+    const availParts = (e.parts || []).filter(x => !x.sold).map(x => x.name).join("، ");
+    const details = e.type === "front"
+      ? (e.soldFull ? `<span class="badge sold">مباعة كاملة</span>` : `<span class="badge ok">متاح: ${availParts || "لا يوجد"}</span>`)
+      : (e.soldFull ? `<span class="badge sold">مباع</span>` : `<span class="badge ok">متوفر</span>`);
+    return `
+      <tr>
+        <td>${e.title}</td>
+        <td>${e.type === "front" ? "مقدمة" : "قطعة عادية"}</td>
+        ${isAdmin ? `<td>${e.buy}</td>` : ""}
+        <td>${e.remainingPrice}</td>
+        <td>${details}</td>
+        <td>${isAdmin ? `<button class="danger" onclick="state.euroItems.splice(${i},1);saveState()">حذف</button>` : "-"}</td>
+      </tr>
+    `;
+  }).join("");
+
+  document.getElementById("salesBody").innerHTML = state.sales.map(s => `
+    <tr>
+      <td>${s.invNo}</td><td>${s.date}</td><td>${s.label}</td>
+      <td>${s.kind === "new" ? "جديد" : "أوروبي"}</td><td>${s.qty}</td>
+      <td>${s.refunded ? `<span class="badge sold">مسترجع</span>` : s.total}</td>
+      ${isAdmin ? `<td>${s.refunded ? 0 : s.profit}</td>` : ""}
+      <td>${!s.refunded ? `<button class="secondary" onclick="refundSale('${s.invNo}')">استرجاع</button>` : "-"}</td>
+    </tr>
+  `).join("");
+
+  document.getElementById("expensesBody").innerHTML = state.expenses.map(e => `
+    <tr><td>${e.date}</td><td>${e.title}</td><td>${e.person}</td><td>${e.amount}</td></tr>
+  `).join("");
+
+  document.getElementById("withdrawalsBody").innerHTML = state.withdrawals.map(w => `
+    <tr><td>${w.date}</td><td>${w.person}</td><td>${w.amount}</td><td>${w.note || "-"}</td></tr>
+  `).join("");
+
+  const capIn = state.capital.filter(c => c.type === "in").reduce((a, b) => a + b.amount, 0);
+  const capOut = state.capital.filter(c => c.type === "out").reduce((a, b) => a + b.amount, 0);
+  const netCapital = capIn - capOut;
+  const salesTotal = state.sales.filter(s => !s.refunded).reduce((a, b) => a + b.total, 0);
+  const profitTotal = state.sales.filter(s => !s.refunded).reduce((a, b) => a + b.profit, 0);
+  const expTotal = state.expenses.reduce((a, b) => a + b.amount, 0);
+
+  document.getElementById("kpiGrid").innerHTML = `
+    <div class="kpi"><div class="label">صافي رأس المال</div><div class="val">${netCapital}</div></div>
+    <div class="kpi"><div class="label">إجمالي المبيعات</div><div class="val">${salesTotal}</div></div>
+    <div class="kpi"><div class="label">إجمالي الأرباح</div><div class="val">${profitTotal}</div></div>
+    <div class="kpi"><div class="label">مصروفات المحل</div><div class="val">${expTotal}</div></div>
+  `;
+
+  document.getElementById("capitalBody").innerHTML = state.capital.map(c => `
+    <tr>
+      <td>${c.date}</td>
+      <td><span class="badge ${c.type === "in" ? "ok" : "sold"}">${c.type === "in" ? "دخول" : "خروج"}</span></td>
+      <td>${c.person}</td><td>${c.amount}</td><td>${c.note || "-"}</td>
+    </tr>
+  `).join("");
+
+  renderPosItems();
+}
+
+if (currentUser) initApp();
+</script>
+</body>
+</html>
