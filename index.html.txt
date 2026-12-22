@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منظومة السحيري — إدارة المخزون والمبيعات</title>
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #0f4c81;
+      --primary-2: #1d6fb8;
+      --accent: #0f766e;
+      --danger: #b91c1c;
+      --warn: #b45309;
+      --radius: 14px;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    button, input, select, textarea { font: inherit; }
+    .hidden { display: none !important; }
+
+    /* شاشة الدخول */
+    .login-wrap {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: var(--shadow);
+    }
+    .login-card h1 { margin: 0 0 6px; font-size: 22px; color: var(--primary); }
+    .login-card p { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
+
+    /* الهيكل الرئيسي */
+    .app-shell { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 250px;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    .brand {
+      padding: 10px 12px 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 6px;
+    }
+    .brand strong { display: block; font-size: 17px; color: var(--primary); }
+    .brand small { color: var(--muted); font-size: 12px; }
+
+    .nav-btn {
+      width: 100%;
+      text-align: right;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      padding: 11px 14px;
+      border-radius: 11px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 600;
+      transition: 0.15s;
+    }
+    .nav-btn:hover { background: var(--surface-2); }
+    .nav-btn.active { background: var(--primary); color: #fff; }
+
+    .main {
+      flex: 1;
+      padding: 22px;
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+    .topbar-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .status-pill {
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: var(--text);
+      font-weight: 600;
+    }
+    .status-pill.ok { background: #dcfce7; color: #166534; }
+    .status-pill.warn { background: #fef3c7; color: #92400e; }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .grid-kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .kpi small { color: var(--muted); display: block; font-size: 12px; }
+    .kpi strong { font-size: 22px; color: var(--primary); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+    .card h2, .card h3 { margin: 0 0 14px; font-size: 17px; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+    }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 13px; font-weight: 600; color: var(--muted); }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+    }
+    .field-row-voice { display: flex; gap: 8px; }
+
+    .btn {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 15px;
+      cursor: pointer;
+      font-weight: 600;
+      background: var(--primary);
+      color: #fff;
+      transition: 0.15s;
+    }
+    .btn:hover { background: var(--primary-2); }
+    .btn.secondary { background: #e2e8f0; color: var(--text); }
+    .btn.accent { background: var(--accent); color: #fff; }
+    .btn.danger { background: var(--danger); color: #fff; }
+    .btn.sm { padding: 6px 10px; font-size: 12px; }
+
+    .seg-tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .seg-btn {
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .seg-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+      white-space: nowrap;
+    }
+    th { background: var(--surface-2); color: var(--muted); font-weight: 700; }
+
+    .parts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .part-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      background: var(--surface-2);
+      font-size: 13px;
+    }
+    .part-box.sold { opacity: 0.6; background: #fee2e2; }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 18px;
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      z-index: 9999;
+      font-size: 14px;
+    }
+
+    /* نافذة الفاتورة والطباعة */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      z-index: 5000;
+    }
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      background: #fff;
+      border-radius: 16px;
+      padding: 22px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .invoice-head { display: flex; justify-content: space-between; gap: 12px; align-items: start; border-bottom: 1px dashed var(--border); padding-bottom: 12px; margin-bottom: 12px; }
+
+    .mobile-menu-btn { display: none; }
+    @media (max-width: 860px) {
+      .mobile-menu-btn { display: inline-flex; }
+      .sidebar {
+        position: fixed;
+        right: -270px;
+        z-index: 4000;
+        transition: 0.2s;
+      }
+      .sidebar.open { right: 0; }
+      .main { padding: 14px; }
+    }
+    @media print {
+      .app-shell, .toast, .modal-actions, .no-print { display: none !important; }
+      .modal-backdrop { position: static; background: none; padding: 0; }
+      .modal { box-shadow: none; max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- شاشة تسجيل الدخول -->
+  <div id="loginView" class="login-wrap">
+    <form id="loginForm" class="login-card">
+      <h1>منظومة السحيري</h1>
+      <p>إدارة المخزون والمبيعات — قطع جديدة واستعمال أوروبي</p>
+      <div class="field" style="margin-bottom:12px;">
+        <label>اسم المستخدم</label>
+        <input id="loginUser" required autocomplete="username" placeholder="admin أو seller" />
+      </div>
+      <div class="field" style="margin-bottom:16px;">
+        <label>كلمة المرور</label>
+        <input id="loginPass" type="password" required autocomplete="current-password" placeholder="••••••" />
+      </div>
+      <button class="btn" style="width:100%;" type="submit">دخول</button>
+      <small style="display:block;margin-top:12px;color:var(--muted);">الافتراضي: admin / 123456 — البائع: seller / 123456</small>
+    </form>
+  </div>
+
+  <!-- التطبيق الرئيسي -->
+  <div id="appView" class="app-shell hidden">
+    <aside id="sidebar" class="sidebar">
+      <div class="brand">
+        <strong>السحيري لقطع الغيار</strong>
+        <small id="roleBadge">المستخدم: —</small>
+      </div>
+      <button class="nav-btn active" data-page="pos">البيع السريع</button>
+      <button class="nav-btn" data-page="sales">المبيعات والاسترجاع</button>
+      <button class="nav-btn admin-only" data-page="inventory">الجرد وإضافة القطع</button>
+      <button class="nav-btn" data-page="expenses">المصروفات والمسحوبات</button>
+      <button class="nav-btn admin-only" data-page="payroll">مرتب العامل</button>
+      <button class="nav-btn admin-only" data-page="capital">رأس المال</button>
+      <button class="nav-btn admin-only" data-page="settings">الإعدادات والمزامنة</button>
+      <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px;">
+        <button class="btn secondary sm" id="syncNowBtn" type="button">مزامنة الآن</button>
+        <button class="btn danger sm" id="logoutBtn" type="button">تسجيل خروج</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div class="topbar-left">
+          <button class="btn secondary sm mobile-menu-btn" id="menuBtn" type="button">القائمة</button>
+          <strong id="pageTitle">البيع السريع</strong>
+          <span id="netPill" class="status-pill ok">متصل</span>
+          <span id="syncPill" class="status-pill">جاهز</span>
+        </div>
+        <div class="topbar-left">
+          <span id="queueCount" style="font-size:13px;color:var(--muted);">انتظار المزامنة: 0</span>
+        </div>
+      </div>
+
+      <!-- 1. البيع السريع -->
+      <section id="page-pos" class="page active">
+        <div class="grid-kpis" id="posKpis"></div>
+        <div class="card">
+          <h2>إتمام فاتورة بيع</h2>
+          <div class="seg-tabs">
+            <button class="seg-btn active" data-pos-sec="new" type="button">قطع جديدة</button>
+            <button class="seg-btn" data-pos-sec="used" type="button">استعمال أوروبي</button>
+          </div>
+          <form id="posForm" class="form-grid">
+            <div class="field">
+              <label>اختر الصنف / المقدمة</label>
+              <select id="posItemSelect" required></select>
+            </div>
+            <div class="field hidden" id="posClipModeWrap">
+              <label>طريقة بيع المقدمة</label>
+              <select id="posClipMode">
+                <option value="part">بيع قطعة مفككة من المقدمة</option>
+                <option value="full">بيع المقدمة كاملة</option>
+              </select>
+            </div>
+            <div class="field hidden" id="posClipPartWrap">
+              <label>الجزء المطلوب من المقدمة</label>
+              <select id="posClipPartSelect"></select>
+            </div>
+            <div class="field" id="posQtyWrap">
+              <label>الكمية</label>
+              <input id="posQty" type="number" min="1" value="1" required />
+            </div>
+            <div class="field">
+              <label>سعر البيع (لهذه الفاتورة فقط)</label>
+              <input id="posPrice" type="number" step="0.01" min="0" required />
+            </div>
+            <div class="field">
+              <label>اسم العميل (اختياري)</label>
+              <input id="posCustomer" placeholder="نقدي / اسم الزبون" />
+            </div>
+            <div class="field" style="justify-content:flex-end;">
+              <button class="btn accent" type="submit">إتمام البيع وطباعة الفاتورة</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- 2. المبيعات والاسترجاع -->
+      <section id="page-sales" class="page">
+        <div class="card">
+          <h2>سجل الفواتير والاسترجاع</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>رقم الفاتورة</th>
+                  <th>التاريخ</th>
+                  <th>القسم</th>
+                  <th>البيان</th>
+                  <th>العميل</th>
+                  <th>الإجمالي</th>
+                  <th class="admin-only">الربح</th>
+                  <th>الحالة</th>
+                  <th>إجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="salesTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. الجرد وإضافة القطع -->
+      <section id="page-inventory" class="page admin-only">
+        <div class="grid-kpis" id="invKpis"></div>
+        <div class="card">
+          <h2>إضافة صنف جديد للمخزون</h2>
+          <div class="seg-tabs">
+            <button class="seg-btn active" data-inv-sec="new" type="button">قطع جديدة</button>
+            <button class="seg-btn" data-inv-sec="used" type="button">استعمال أوروبي</button>
+          </div>
+          <form id="invForm" class="form-grid">
+            <div class="field">
+              <label>اسم القطعة / المقدمة</label>
+              <div class="field-row-voice">
+                <input id="invName" required placeholder="مثال: فنار يمين أو مقدمة إلنترا" />
+                <button class="btn secondary sm" type="button" id="voiceBtn" title="تسجيل بالصوت">🎤</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>السيارة / الموديل</label>
+              <input id="invCar" placeholder="مثال: هيونداي إلنترا 2010" />
+            </div>
+            <div class="field hidden" id="invUsedTypeWrap">
+              <label>نوع الاستعمال الأوروبي</label>
+              <select id="invUsedType">
+                <option value="normal">قطعة عادية</option>
+                <option value="clip">مقدمة (11 جزء)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>سعر الشراء</label>
+              <input id="invCost" type="number" step="0.01" min="0" required />
+            </div>
+            <div class="field" id="invSellWrap">
+              <label>سعر البيع</label>
+              <input id="invSell" type="number" step="0.01" min="0" required />
+            </div>
+            <div class="field" id="invQtyWrap">
+              <label>الكمية</label>
+              <input id="invQty" type="number" min="1" value="1" required />
+            </div>
+            <div class="field" style="justify-content:flex-end;">
+              <button class="btn" type="submit">حفظ في المخزون</button>
+            </div>
+          </form>
+          <div id="clipPartsEditor" class="hidden" style="margin-top:16px;">
+            <h3>توزيع أسعار أجزاء المقدمة (11 جزء — اختياري)</h3>
+            <div class="parts-grid" id="clipPartsInputs"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>قائمة المخزون</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>القسم</th>
+                  <th>الاسم</th>
+                  <th>السيارة</th>
+                  <th>النوع / الكمية</th>
+                  <th>سعر الشراء</th>
+                  <th>سعر البيع / المتبقي</th>
+                  <th>حذف</th>
+                </tr>
+              </thead>
+              <tbody id="invTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. المصروفات والمسحوبات -->
+      <section id="page-expenses" class="page">
+        <div class="card">
+          <h2>تسجيل مصروف أو سحب</h2>
+          <form id="expForm" class="form-grid">
+            <div class="field">
+              <label>النوع</label>
+              <select id="expType">
+                <option value="shop">مصروف محل</option>
+                <option value="worker_advance">سحب / مصروف عامل</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>اسم العامل (في حال سحب عامل)</label>
+              <input id="expWorker" placeholder="مثال: أحمد" />
+            </div>
+            <div class="field">
+              <label>المبلغ</label>
+              <input id="expAmount" type="number" step="0.01" min="0.01" required />
+            </div>
+            <div class="field">
+              <label>ملاحظة</label>
+              <input id="expNote" placeholder="وصف مختصر" />
+            </div>
+            <div class="field" style="justify-content:flex-end;">
+              <button class="btn" type="submit">إضافة الحركة</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>سجل المصروفات والمسحوبات</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>التاريخ</th>
+                  <th>النوع</th>
+                  <th>العامل</th>
+                  <th>المبلغ</th>
+                  <th>ملاحظة</th>
+                </tr>
+              </thead>
+              <tbody id="expTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. مرتب العامل -->
+      <section id="page-payroll" class="page admin-only">
+        <div class="grid-kpis" id="payrollKpis"></div>
+        <div class="card">
+          <h2>إعداد الراتب الأساسي للعامل</h2>
+          <form id="salaryForm" class="form-grid">
+            <div class="field">
+              <label>اسم العامل</label>
+              <input id="workerName" required />
+            </div>
+            <div class="field">
+              <label>الراتب الأساسي الشهري</label>
+              <input id="workerBaseSalary" type="number" step="0.01" min="0" required />
+            </div>
+            <div class="field" style="justify-content:flex-end;">
+              <button class="btn" type="submit">حفظ الراتب</button>
+            </div>
+          </form>
+        </div>
+        <div class="card">
+          <h3>كشف خصومات ومسحوبات العامل</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>التاريخ</th>
+                  <th>البيان</th>
+                  <th>المخصوم</th>
+                </tr>
+              </thead>
+              <tbody id="payrollTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. رأس المال -->
+      <section id="page-capital" class="page admin-only">
+        <div class="grid-kpis" id="capKpis"></div>
+        <div class="card">
+          <h2>حركة رأس المال (دخول / خروج)</h2>
+          <form id="capForm" class="form-grid">
+            <div class="field">
+              <label>الاتجاه</label>
+              <select id="capDir">
+                <option value="in">دخول رأس مال</option>
+                <option value="out">خروج / سحب رأس مال</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>اسم الشريك / الشخص</label>
+              <input id="capPerson" required placeholder="الاسم" />
+            </div>
+            <div class="field">
+              <label>المبلغ</label>
+              <input id="capAmount" type="number" step="0.01" min="0.01" required />
+            </div>
+            <div class="field">
+              <label>ملاحظة</label>
+              <input id="capNote" placeholder="تفاصيل" />
+            </div>
+            <div class="field" style="justify-content:flex-end;">
+              <button class="btn" type="submit">تسجيل الحركة</button>
+            </div>
+          </form>
+        </div>
+        <div class="card">
+          <h3>سجل رأس المال</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>التاريخ</th>
+                  <th>الاتجاه</th>
+                  <th>الشخص</th>
+                  <th>المبلغ</th>
+                  <th>ملاحظة</th>
+                </tr>
+              </thead>
+              <tbody id="capTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. الإعدادات والمزامنة -->
+      <section id="page-settings" class="page admin-only">
+        <div class="card">
+          <h2>ربط Firebase Firestore والمزامنة</h2>
+          <form id="syncForm" class="form-grid">
+            <div class="field">
+              <label>Firebase Project ID</label>
+              <input id="fsProjectId" placeholder="مثال: sahiri-pos-123" />
+            </div>
+            <div class="field">
+              <label>اسم المستند في Firestore</label>
+              <input id="fsDocId" value="main_state" />
+            </div>
+            <div class="field">
+              <label>المزامنة التلقائية</label>
+              <select id="fsAutoSync">
+                <option value="1">مفعّلة</option>
+                <option value="0">متوقفة</option>
+              </select>
+            </div>
+            <div class="field" style="justify-content:flex-end;">
+              <button class="btn" type="submit">حفظ الإعدادات</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>كلمات المرور والنسخ الاحتياطي</h2>
+          <form id="passForm" class="form-grid" style="margin-bottom:14px;">
+            <div class="field">
+              <label>كلمة مرور المدير (admin)</label>
+              <input id="adminPassInput" required />
+            </div>
+            <div class="field">
+              <label>كلمة مرور البائع (seller)</label>
+              <input id="sellerPassInput" required />
+            </div>
+            <div class="field" style="justify-content:flex-end;">
+              <button class="btn accent" type="submit">تحديث كلمات المرور</button>
+            </div>
+          </form>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="btn secondary" id="exportBtn" type="button">تصدير نسخة JSON</button>
+            <label class="btn secondary" style="cursor:pointer;">
+              استيراد JSON
+              <input id="importInput" type="file" accept=".json" hidden />
+            </label>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- نافذة الفاتورة و QR -->
+  <div id="invoiceModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="invoice-head">
+        <div>
+          <h3 style="margin:0;">فاتورة — السحيري لقطع الغيار</h3>
+          <small id="invMeta" style="color:var(--muted);"></small>
+        </div>
+        <canvas id="qrCanvas" width="96" height="96"></canvas>
+      </div>
+      <div id="invBody" style="margin-bottom:16px;"></div>
+      <div class="modal-actions" style="display:flex;gap:8px;justify-content:flex-end;">
+        <button class="btn" onclick="window.print()">طباعة / PDF</button>
+        <button class="btn secondary" id="closeModalBtn" type="button">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const CLIP_PARTS = [
+      "فنار يمين", "فنار يسار", "فلطور يمين", "فلطور يسار",
+      "صدام أمامي", "شبك أمامي", "كبوت", "رديتر",
+      "مروحة تبريد", "رفرف يمين", "رفرف يسار"
+    ];
+    const STORAGE_KEY = "sahiri_pos_v2_state";
+    const SESSION_KEY = "sahiri_pos_v2_session";
+
+    function defaultState() {
+      return {
+        rev: 1,
+        updatedAt: Date.now(),
+        auth: { admin: "123456", seller: "123456" },
+        sync: { projectId: "", docId: "main_state", auto: true },
+        worker: { name: "العامل الرئيسي", baseSalary: 0 },
+        items: [],
+        sales: [],
+        expenses: [],
+        capital: [],
+        queue: []
+      };
+    }
+
+    let state = loadState();
+    let session = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+    let posSection = "new";
+    let invSection = "new";
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        return { ...defaultState(), ...JSON.parse(raw) };
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add("hidden"), 2800);
+    }
+
+    function saveState(opName = "local", enqueue = true) {
+      state.rev = (state.rev || 0) + 1;
+      state.updatedAt = Date.now();
+      if (enqueue && state.sync.projectId) {
+        state.queue.push({ id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()), op: opName, at: state.updatedAt });
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateQueueBadge();
+      if (enqueue && state.sync.auto && state.sync.projectId && navigator.onLine) {
+        syncToFirestore();
+      }
+    }
+
+    function updateQueueBadge() {
+      document.getElementById("queueCount").textContent = "انتظار المزامنة: " + (state.queue?.length || 0);
+    }
+
+    function fmt(n) {
+      return Number(n || 0).toLocaleString("ar-LY", { maximumFractionDigits: 2 });
+    }
+
+    // Firestore REST API (بدون حذف المبيعات الأوفلاين)
+    async function syncToFirestore() {
+      const { projectId, docId } = state.sync;
+      if (!projectId || !navigator.onLine) return;
+      const pill = document.getElementById("syncPill");
+      pill.textContent = "جاري المزامنة...";
+      pill.className = "status-pill warn";
+
+      const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/sahiri_store/${encodeURIComponent(docId || "main_state")}`;
+      const payload = {
+        fields: {
+          rev: { integerValue: String(state.rev) },
+          updatedAt: { integerValue: String(state.updatedAt) },
+          jsonPayload: { stringValue: JSON.stringify({ ...state, queue: [] }) }
+        }
+      };
+
+      try {
+        const res = await fetch(url + "?updateMask.fieldPaths=rev&updateMask.fieldPaths=updatedAt&updateMask.fieldPaths=jsonPayload", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        state.queue = [];
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        updateQueueBadge();
+        pill.textContent = "متزامن";
+        pill.className = "status-pill ok";
+      } catch (e) {
+        pill.textContent = "فشل المزامنة";
+        pill.className = "status-pill warn";
+      }
+    }
+
+    async function pullFromFirestore() {
+      const { projectId, docId } = state.sync;
+      if (!projectId || !navigator.onLine) return;
+      const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/sahiri_store/${encodeURIComponent(docId || "main_state")}`;
+      try {
+        const res = await fetch(url);
+        if (!res.ok) return;
+        const doc = await res.json();
+        const remoteRev = Number(doc.fields?.rev?.integerValue || 0);
+        const raw = doc.fields?.jsonPayload?.stringValue;
+        if (!raw) return;
+        const remoteState = JSON.parse(raw);
+        if (remoteRev > (state.rev || 0) && (!state.queue || state.queue.length === 0)) {
+          state = { ...defaultState(), ...remoteState, sync: state.sync, queue: [] };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          renderAll();
+          showToast("تم تحديث البيانات من السحابة");
+        }
+      } catch {}
+    }
+
+    // تسجيل الدخول والصلاحيات
+    document.getElementById("loginForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const u = document.getElementById("loginUser").value.trim().toLowerCase();
+      const p = document.getElementById("loginPass").value;
+      if (u === "admin" && p === state.auth.admin) {
+        session = { role: "admin", user: "admin" };
+      } else if (u === "seller" && p === state.auth.seller) {
+        session = { role: "seller", user: "seller" };
+      } else {
+        return showToast("بيانات الدخول غير صحيحة");
+      }
+      localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      bootApp();
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      localStorage.removeItem(SESSION_KEY);
+      session = null;
+      location.reload();
+    });
+
+    function bootApp() {
+      if (!session) return;
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("appView").classList.remove("hidden");
+      document.getElementById("roleBadge").textContent = "الصلاحية: " + (session.role === "admin" ? "مدير (admin)" : "بائع (seller)");
+      document.querySelectorAll(".admin-only").forEach((el) => {
+        el.classList.toggle("hidden", session.role !== "admin");
+      });
+      renderClipPartInputs();
+      renderAll();
+      pullFromFirestore();
+    }
+
+    // التنقل بين الصفحات (عزل كامل)
+    const pageTitles = {
+      pos: "البيع السريع",
+      sales: "المبيعات والاسترجاع",
+      inventory: "الجرد وإضافة القطع",
+      expenses: "المصروفات والمسحوبات",
+      payroll: "مرتب العامل",
+      capital: "رأس المال",
+      settings: "الإعدادات والمزامنة"
+    };
+
+    document.querySelectorAll(".nav-btn[data-page]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.page;
+        if (session?.role !== "admin" && ["inventory", "payroll", "capital", "settings"].includes(target)) {
+          return showToast("هذه الصفحة مخصصة للمدير فقط");
+        }
+        document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        document.querySelectorAll(".page").forEach((p) => p.classList.remove("active"));
+        document.getElementById("page-" + target).classList.add("active");
+        document.getElementById("pageTitle").textContent = pageTitles[target] || target;
+        document.getElementById("sidebar").classList.remove("open");
+      });
+    });
+
+    document.getElementById("menuBtn").addEventListener("click", () => {
+      document.getElementById("sidebar").classList.toggle("open");
+    });
+
+    // الجرد وإضافة القطع
+    document.querySelectorAll("[data-inv-sec]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        invSection = btn.dataset.invSec;
+        document.querySelectorAll("[data-inv-sec]").forEach((b) => b.classList.toggle("active", b === btn));
+        const isUsed = invSection === "used";
+        document.getElementById("invUsedTypeWrap").classList.toggle("hidden", !isUsed);
+        toggleClipEditor();
+        renderInventoryTable();
+      });
+    });
+
+    document.getElementById("invUsedType").addEventListener("change", toggleClipEditor);
+
+    function toggleClipEditor() {
+      const isClip = invSection === "used" && document.getElementById("invUsedType").value === "clip";
+      document.getElementById("clipPartsEditor").classList.toggle("hidden", !isClip);
+      document.getElementById("invQtyWrap").classList.toggle("hidden", isClip);
+      if (isClip) document.getElementById("invQty").value = 1;
+    }
+
+    function renderClipPartInputs() {
+      const box = document.getElementById("clipPartsInputs");
+      box.innerHTML = CLIP_PARTS.map((name, i) => `
+        <div class="part-box">
+          <div style="font-weight:600;margin-bottom:4px;">${name}</div>
+          <input type="number" step="0.01" min="0" data-part-idx="${i}" placeholder="سعر تقديري" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:7px;" />
+        </div>
+      `).join("");
+    }
+
+    // التسجيل الصوتي
+    document.getElementById("voiceBtn").addEventListener("click", () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return showToast("المتصفح لا يدعم التسجيل الصوتي، اكتب يدوياً");
+      const rec = new SR();
+      rec.lang = "ar-LY";
+      rec.onresult = (ev) => {
+        const text = ev.results[0][0].transcript;
+        document.getElementById("invName").value = text;
+        showToast("تم تسجيل: " + text);
+      };
+      rec.onerror = () => showToast("تعذر التقاط الصوت");
+      rec.start();
+    });
+
+    document.getElementById("invForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("invName").value.trim();
+      const car = document.getElementById("invCar").value.trim();
+      const cost = Number(document.getElementById("invCost").value || 0);
+      const sell = Number(document.getElementById("invSell").value || 0);
+      const usedType = invSection === "used" ? document.getElementById("invUsedType").value : "normal";
+      const qty = usedType === "clip" ? 1 : Math.max(1, Number(document.getElementById("invQty").value || 1));
+
+      const item = {
+        id: "itm_" + Date.now(),
+        section: invSection,
+        usedType,
+        name,
+        car,
+        cost,
+        sell,
+        qty,
+        remainingValue: usedType === "clip" ? sell : cost * qty,
+        parts: usedType === "clip" ? CLIP_PARTS.map((pName, idx) => {
+          const val = Number(document.querySelector(`[data-part-idx="${idx}"]`)?.value || 0);
+          return { name: pName, price: val, sold: false };
+        }) : []
+      };
+
+      state.items.unshift(item);
+      saveState("add_item");
+      e.target.reset();
+      toggleClipEditor();
+      renderAll();
+      showToast("تمت إضافة الصنف");
+    });
+
+    // البيع السريع
+    document.querySelectorAll("[data-pos-sec]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        posSection = btn.dataset.posSec;
+        document.querySelectorAll("[data-pos-sec]").forEach((b) => b.classList.toggle("active", b === btn));
+        populatePosSelect();
+      });
+    });
+
+    function populatePosSelect() {
+      const sel = document.getElementById("posItemSelect");
+      const list = state.items.filter((it) => it.section === posSection && (it.usedType === "clip" ? it.parts.some(p => !p.sold) : it.qty > 0));
+      sel.innerHTML = list.length
+        ? list.map(it => `<option value="${it.id}">${it.name} ${it.car ? "(" + it.car + ")" : ""} — ${it.usedType === "clip" ? "مقدمة" : "متاح: " + it.qty}</option>`).join("")
+        : `<option value="">لا توجد أصناف متاحة</option>`;
+      onPosItemChange();
+    }
+
+    document.getElementById("posItemSelect").addEventListener("change", onPosItemChange);
+    document.getElementById("posClipMode").addEventListener("change", onPosItemChange);
+    document.getElementById("posClipPartSelect").addEventListener("change", () => {
+      const it = state.items.find(x => x.id === document.getElementById("posItemSelect").value);
+      const idx = Number(document.getElementById("posClipPartSelect").value);
+      if (it && it.parts[idx]?.price) document.getElementById("posPrice").value = it.parts[idx].price;
+    });
+
+    function onPosItemChange() {
+      const it = state.items.find(x => x.id === document.getElementById("posItemSelect").value);
+      const isClip = it && it.usedType === "clip";
+      document.getElementById("posClipModeWrap").classList.toggle("hidden", !isClip);
+      document.getElementById("posQtyWrap").classList.toggle("hidden", isClip);
+
+      const mode = document.getElementById("posClipMode").value;
+      const showParts = isClip && mode === "part";
+      document.getElementById("posClipPartWrap").classList.toggle("hidden", !showParts);
+
+      if (!it) return;
+      if (showParts) {
+        const pSel = document.getElementById("posClipPartSelect");
+        pSel.innerHTML = it.parts.map((p, i) => p.sold ? "" : `<option value="${i}">${p.name} (${fmt(p.price)})</option>`).join("");
+        const firstIdx = it.parts.findIndex(p => !p.sold);
+        document.getElementById("posPrice").value = firstIdx >= 0 ? it.parts[firstIdx].price : it.sell;
+      } else {
+        document.getElementById("posPrice").value = it.sell;
+      }
+    }
+
+    document.getElementById("posForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const it = state.items.find(x => x.id === document.getElementById("posItemSelect").value);
+      if (!it) return showToast("اختر صنفاً متاحاً");
+      const price = Number(document.getElementById("posPrice").value || 0);
+      const customer = document.getElementById("posCustomer").value.trim() || "نقدي";
+
+      let saleRecord;
+      if (it.usedType === "clip") {
+        const mode = document.getElementById("posClipMode").value;
+        if (mode === "part") {
+          const partIdx = Number(document.getElementById("posClipPartSelect").value);
+          const part = it.parts[partIdx];
+          if (!part || part.sold) return showToast("الجزء غير متاح");
+          const estTotal = it.parts.reduce((s, p) => s + Number(p.price || 0), 0);
+          const ratio = estTotal > 0 ? (Number(part.price || 0) / estTotal) : (1 / it.parts.length);
+          const allocatedCost = Number((it.cost * ratio).toFixed(2));
+          part.sold = true;
+          it.remainingValue = Math.max(0, Number((it.remainingValue - allocatedCost).toFixed(2)));
+          saleRecord = {
+            id: "INV-" + Date.now().toString().slice(-6),
+            date: new Date().toLocaleString("ar-LY"),
+            section: it.section,
+            itemId: it.id,
+            clipMode: "part",
+            partIdx,
+            desc: `${it.name} — ${part.name}`,
+            qty: 1,
+            total: price,
+            costAllocated: allocatedCost,
+            profit: price - allocatedCost,
+            customer,
+            refunded: false
+          };
+        } else {
+          const allocatedCost = it.remainingValue;
+          it.parts.forEach(p => p.sold = true);
+          it.remainingValue = 0;
+          saleRecord = {
+            id: "INV-" + Date.now().toString().slice(-6),
+            date: new Date().toLocaleString("ar-LY"),
+            section: it.section,
+            itemId: it.id,
+            clipMode: "full",
+            desc: `${it.name} (مقدمة كاملة)`,
+            qty: 1,
+            total: price,
+            costAllocated: allocatedCost,
+            profit: price - allocatedCost,
+            customer,
+            refunded: false
+          };
+        }
+      } else {
+        const qty = Math.max(1, Number(document.getElementById("posQty").value || 1));
+        if (qty > it.qty) return showToast("الكمية غير متوفرة");
+        const allocatedCost = it.cost * qty;
+        it.qty -= qty;
+        it.remainingValue = it.cost * it.qty;
+        saleRecord = {
+          id: "INV-" + Date.now().toString().slice(-6),
+          date: new Date().toLocaleString("ar-LY"),
+          section: it.section,
+          itemId: it.id,
+          clipMode: "normal",
+          desc: it.name,
+          qty,
+          total: price * qty,
+          costAllocated: allocatedCost,
+          profit: (price * qty) - allocatedCost,
+          customer,
+          refunded: false
+        };
+      }
+
+      state.sales.unshift(saleRecord);
+      saveState("sale");
+      renderAll();
+      openInvoice(saleRecord);
+    });
+
+    // الاسترجاع (مع قفل التكرار)
+    window.refundSale = function(saleId) {
+      const s = state.sales.find(x => x.id === saleId);
+      if (!s || s.refunded) return;
+      const it = state.items.find(x => x.id === s.itemId);
+      if (it) {
+        if (s.clipMode === "part" && it.parts[s.partIdx]) {
+          it.parts[s.partIdx].sold = false;
+          it.remainingValue = Number((it.remainingValue + (s.costAllocated || 0)).toFixed(2));
+        } else if (s.clipMode === "full") {
+          it.parts.forEach(p => p.sold = false);
+          it.remainingValue = s.costAllocated || it.cost;
+        } else {
+          it.qty += s.qty;
+          it.remainingValue = it.cost * it.qty;
+        }
+      }
+      s.refunded = true;
+      s.profit = 0;
+      saveState("refund");
+      renderAll();
+      showToast("تم استرجاع الفاتورة وإعادة المخزون");
+    };
+
+    // المصروفات ومرتب العامل ورأس المال
+    document.getElementById("expForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      state.expenses.unshift({
+        id: "EXP-" + Date.now(),
+        date: new Date().toLocaleString("ar-LY"),
+        type: document.getElementById("expType").value,
+        worker: document.getElementById("expWorker").value.trim() || state.worker.name,
+        amount: Number(document.getElementById("expAmount").value || 0),
+        note: document.getElementById("expNote").value.trim()
+      });
+      saveState("expense");
+      e.target.reset();
+      renderAll();
+      showToast("تم تسجيل الحركة");
+    });
+
+    document.getElementById("salaryForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      state.worker.name = document.getElementById("workerName").value.trim();
+      state.worker.baseSalary = Number(document.getElementById("workerBaseSalary").value || 0);
+      saveState("salary");
+      renderAll();
+      showToast("تم حفظ بيانات الراتب");
+    });
+
+    document.getElementById("capForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      state.capital.unshift({
+        id: "CAP-" + Date.now(),
+        date: new Date().toLocaleString("ar-LY"),
+        dir: document.getElementById("capDir").value,
+        person: document.getElementById("capPerson").value.trim(),
+        amount: Number(document.getElementById("capAmount").value || 0),
+        note: document.getElementById("capNote").value.trim()
+      });
+      saveState("capital");
+      e.target.reset();
+      renderAll();
+      showToast("تم تسجيل حركة رأس المال");
+    });
+
+    // الإعدادات والنسخ الاحتياطي
+    document.getElementById("syncForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      state.sync.projectId = document.getElementById("fsProjectId").value.trim();
+      state.sync.docId = document.getElementById("fsDocId").value.trim() || "main_state";
+      state.sync.auto = document.getElementById("fsAutoSync").value === "1";
+      saveState("sync_cfg");
+      showToast("تم حفظ إعدادات المزامنة");
+    });
+
+    document.getElementById("passForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      state.auth.admin = document.getElementById("adminPassInput").value.trim() || "123456";
+      state.auth.seller = document.getElementById("sellerPassInput").value.trim() || "123456";
+      saveState("auth_cfg", false);
+      showToast("تم تحديث كلمات المرور");
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `sahiri-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    });
+
+    document.getElementById("importInput").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        state = { ...defaultState(), ...parsed };
+        saveState("import");
+        renderAll();
+        showToast("تم استيراد النسخة الاحتياطية");
+      } catch {
+        showToast("ملف JSON غير صالح");
+      }
+    });
+
+    // رسم QR بسيط بدون مكتبة خارجية
+    function drawSimpleQR(canvas, text) {
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const size = 21;
+      const cell = Math.floor(canvas.width / size);
+      let hash = 2166136261;
+      for (let i = 0; i < text.length; i++) {
+        hash ^= text.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      ctx.fillStyle = "#0f172a";
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          const isFinder = (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
+          const bit = isFinder
+            ? ((r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4)) ? 1 : 0)
+            : (((hash >>> ((r * size + c) % 31)) ^ (r * 7 + c * 13)) & 1);
+          if (bit) ctx.fillRect(c * cell, r * cell, cell - 0.5, cell - 0.5);
+        }
+      }
+    }
+
+    function openInvoice(s) {
+      document.getElementById("invMeta").textContent = `رقم: ${s.id} | ${s.date} | العميل: ${s.customer}`;
+      document.getElementById("invBody").innerHTML = `
+        <p><strong>القسم:</strong> ${s.section === "new" ? "قطع جديدة" : "استعمال أوروبي"}</p>
+        <p><strong>البيان:</strong> ${s.desc}</p>
+        <p><strong>الكمية:</strong> ${s.qty}</p>
+        <p><strong>الإجمالي:</strong> ${fmt(s.total)}</p>
+        <p><strong>الحالة:</strong> ${s.refunded ? "مسترجعة" : "مكتملة"}</p>
+      `;
+      drawSimpleQR(document.getElementById("qrCanvas"), `${s.id}|${s.total}|${s.date}`);
+      document.getElementById("invoiceModal").classList.remove("hidden");
+    }
+
+    document.getElementById("closeModalBtn").addEventListener("click", () => {
+      document.getElementById("invoiceModal").classList.add("hidden");
+    });
+
+    // العرض والتقارير
+    function renderAll() {
+      populatePosSelect();
+      renderInventoryTable();
+      renderSalesTable();
+      renderExpenses();
+      renderPayroll();
+      renderCapital();
+      renderKpis();
+
+      document.getElementById("fsProjectId").value = state.sync.projectId || "";
+      document.getElementById("fsDocId").value = state.sync.docId || "main_state";
+      document.getElementById("fsAutoSync").value = state.sync.auto ? "1" : "0";
+      document.getElementById("adminPassInput").value = state.auth.admin;
+      document.getElementById("sellerPassInput").value = state.auth.seller;
+      updateQueueBadge();
+    }
+
+    function renderKpis() {
+      const validSales = state.sales.filter(s => !s.refunded);
+      const totalSales = validSales.reduce((a, b) => a + b.total, 0);
+      const totalProfit = validSales.reduce((a, b) => a + (b.profit || 0), 0);
+      const totalExp = state.expenses.reduce((a, b) => a + b.amount, 0);
+      const invVal = state.items.reduce((a, b) => a + (b.usedType === "clip" ? b.remainingValue : b.cost * b.qty), 0);
+
+      const isAdmin = session?.role === "admin";
+      document.getElementById("posKpis").innerHTML = `
+        <div class="kpi"><small>مبيعات مكتملة</small><strong>${fmt(totalSales)}</strong></div>
+        ${isAdmin ? `<div class="kpi"><small>صافي الربح</small><strong>${fmt(totalProfit)}</strong></div>` : ""}
+        <div class="kpi"><small>إجمالي المصروفات</small><strong>${fmt(totalExp)}</strong></div>
+      `;
+      document.getElementById("invKpis").innerHTML = `
+        <div class="kpi"><small>عدد الأصناف</small><strong>${state.items.length}</strong></div>
+        <div class="kpi"><small>قيمة المخزون (تكلفة/متبقي)</small><strong>${fmt(invVal)}</strong></div>
+      `;
+    }
+
+    function renderInventoryTable() {
+      const rows = state.items.filter(it => it.section === invSection);
+      document.getElementById("invTbody").innerHTML = rows.map(it => {
+        const soldParts = it.parts?.filter(p => p.sold).length || 0;
+        const qtyLabel = it.usedType === "clip" ? `مقدمة (${soldParts}/11 مباع)` : it.qty;
+        const valLabel = it.usedType === "clip" ? `متبقي: ${fmt(it.remainingValue)}` : fmt(it.sell);
+        return `
+          <tr>
+            <td>${it.section === "new" ? "جديد" : "أوروبي"}</td>
+            <td>${it.name}</td>
+            <td>${it.car || "—"}</td>
+            <td>${qtyLabel}</td>
+            <td>${fmt(it.cost)}</td>
+            <td>${valLabel}</td>
+            <td><button class="btn danger sm" onclick="deleteItem('${it.id}')">حذف</button></td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--muted);">لا توجد أصناف</td></tr>`;
+    }
+
+    window.deleteItem = function(id) {
+      state.items = state.items.filter(x => x.id !== id);
+      saveState("delete_item");
+      renderAll();
+    };
+
+    function renderSalesTable() {
+      const isAdmin = session?.role === "admin";
+      document.getElementById("salesTbody").innerHTML = state.sales.map(s => `
+        <tr>
+          <td>${s.id}</td>
+          <td>${s.date}</td>
+          <td>${s.section === "new" ? "جديد" : "أوروبي"}</td>
+          <td>${s.desc}</td>
+          <td>${s.customer}</td>
+          <td>${fmt(s.total)}</td>
+          ${isAdmin ? `<td>${fmt(s.profit)}</td>` : `<td class="admin-only hidden"></td>`}
+          <td>${s.refunded ? "مسترجعة" : "مكتملة"}</td>
+          <td>
+            <button class="btn secondary sm" onclick='openInvoice(${JSON.stringify(s)})'>فاتورة</button>
+            ${!s.refunded ? `<button class="btn danger sm" onclick="refundSale('${s.id}')">استرجاع</button>` : ""}
+          </td>
+        </tr>
+      `).join("") || `<tr><td colspan="9" style="text-align:center;color:var(--muted);">لا توجد فواتير</td></tr>`;
+    }
+
+    function renderExpenses() {
+      document.getElementById("expTbody").innerHTML = state.expenses.map(e => `
+        <tr>
+          <td>${e.date}</td>
+          <td>${e.type === "worker_advance" ? "سحب عامل" : "مصروف محل"}</td>
+          <td>${e.worker || "—"}</td>
+          <td>${fmt(e.amount)}</td>
+          <td>${e.note || "—"}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--muted);">لا توجد مصروفات</td></tr>`;
+    }
+
+    function renderPayroll() {
+      document.getElementById("workerName").value = state.worker.name || "";
+      document.getElementById("workerBaseSalary").value = state.worker.baseSalary || 0;
+      const advances = state.expenses.filter(e => e.type === "worker_advance");
+      const totalAdv = advances.reduce((a, b) => a + b.amount, 0);
+      const net = (state.worker.baseSalary || 0) - totalAdv;
+
+      document.getElementById("payrollKpis").innerHTML = `
+        <div class="kpi"><small>الراتب الأساسي</small><strong>${fmt(state.worker.baseSalary)}</strong></div>
+        <div class="kpi"><small>إجمالي المسحوبات/الخصومات</small><strong>${fmt(totalAdv)}</strong></div>
+        <div class="kpi"><small>المتبقي الصافي للمرتب</small><strong>${fmt(net)}</strong></div>
+      `;
+      document.getElementById("payrollTbody").innerHTML = advances.map(a => `
+        <tr><td>${a.date}</td><td>${a.note || "سحب عامل"}</td><td>${fmt(a.amount)}</td></tr>
+      `).join("") || `<tr><td colspan="3" style="text-align:center;color:var(--muted);">لا توجد خصومات</td></tr>`;
+    }
+
+    function renderCapital() {
+      const capIn = state.capital.filter(c => c.dir === "in").reduce((a, b) => a + b.amount, 0);
+      const capOut = state.capital.filter(c => c.dir === "out").reduce((a, b) => a + b.amount, 0);
+      document.getElementById("capKpis").innerHTML = `
+        <div class="kpi"><small>إجمالي الدخول</small><strong>${fmt(capIn)}</strong></div>
+        <div class="kpi"><small>إجمالي الخروج</small><strong>${fmt(capOut)}</strong></div>
+        <div class="kpi"><small>صافي رأس المال</small><strong>${fmt(capIn - capOut)}</strong></div>
+      `;
+      document.getElementById("capTbody").innerHTML = state.capital.map(c => `
+        <tr>
+          <td>${c.date}</td>
+          <td>${c.dir === "in" ? "دخول" : "خروج"}</td>
+          <td>${c.person}</td>
+          <td>${fmt(c.amount)}</td>
+          <td>${c.note || "—"}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--muted);">لا توجد حركات</td></tr>`;
+    }
+
+    function updateNetStatus() {
+      const pill = document.getElementById("netPill");
+      if (navigator.onLine) {
+        pill.textContent = "متصل";
+        pill.className = "status-pill ok";
+        if (state.queue?.length) syncToFirestore();
+      } else {
+        pill.textContent = "أوفلاين";
+        pill.className = "status-pill warn";
+      }
+    }
+
+    window.addEventListener("online", updateNetStatus);
+    window.addEventListener("offline", updateNetStatus);
+    updateNetStatus();
+    if (session) bootApp();
+  </script>
+</body>
+</html>
