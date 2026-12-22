@@ -1,8 +1,12 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<link rel="manifest" href="./manifest.webmanifest" />
+<head>
+  <link rel="manifest" href="./manifest.webmanifest?v=20261222" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>منظومة السحيري — إدارة المخزون والمبيعات</title>
   <style>
     :root {
@@ -646,6 +650,7 @@
   <div id="toast" class="toast hidden"></div>
 
   <script>
+    const APP_BUILD_VERSION = "2026-12-22-v10";
     const CLIP_PARTS = [
       "فنار يمين", "فنار يسار", "فلطوري يمين", "فلطوري يسار",
       "صدر", "بروانطي", "ماسكارينا", "ريداتوري ماء", "ريداتوري تكييف", "مروحة فقط"
@@ -772,7 +777,7 @@
       if (!projectId || !navigator.onLine) return;
       const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/sahiri_store/${encodeURIComponent(docId || "main_state")}`;
       try {
-        const res = await fetch(url); if (!res.ok) return;
+        const res = await fetch(url, { cache: "no-store" }); if (!res.ok) return;
         const doc = await res.json();
         const remoteRev = Number(doc.fields?.rev?.integerValue || 0);
         const raw = doc.fields?.jsonPayload?.stringValue; if (!raw) return;
@@ -1477,9 +1482,21 @@
     }
     window.addEventListener("online", updateNetStatus); window.addEventListener("offline", updateNetStatus);
     updateNetStatus(); if (session) bootApp();
+
+    // حل مشكلة الكاش و Service Worker: تحديث فوري وإعادة تحميل مرة واحدة فقط عند وجود نسخة جديدة
     if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      let swReloading = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (swReloading) return;
+        swReloading = true;
+        window.location.reload();
+      });
+      window.addEventListener("load", async () => {
+        try {
+          const reg = await navigator.serviceWorker.register(`./sw.js?v=${encodeURIComponent(APP_BUILD_VERSION)}`, { updateViaCache: "none" });
+          await reg.update();
+          if (reg.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" });
+        } catch {}
       });
     }
   </script>
