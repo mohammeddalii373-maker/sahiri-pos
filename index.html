@@ -124,7 +124,7 @@
       <h1>منظومة السحيري</h1>
       <p>دخول المدير / البائع / حساب العميل</p>
       <div class="field" style="margin-bottom:12px;">
-        <label>اسم المستخدم أو اسم/هاتف العميل</label>
+        <label>اسم المستخدم أو اسم العميل</label>
         <input id="loginUser" required autocomplete="username" placeholder="admin أو seller أو اسم العميل" />
       </div>
       <div class="field" style="margin-bottom:16px;">
@@ -347,7 +347,7 @@
             </div>
             <div class="field hidden" id="invUsedTypeWrap">
               <label>نوع الاستعمال الأوروبي</label>
-              <select id="invUsedType"><option value="normal">قطعة عادية</option><option value="clip">مقدمة (10 أجزاء + البيع كاملة)</option></select>
+              <select id="invUsedType"><option value="normal">قطعة عادية</option><option value="clip">مقدمة (10 أجزاء)</option></select>
             </div>
             <div class="field">
               <label>سعر الشراء (لهذه الدفعة)</label>
@@ -373,7 +373,7 @@
             <div class="field" style="justify-content:flex-end;"><button class="btn" type="submit">حفظ في المخزون</button></div>
           </form>
           <div id="clipPartsEditor" class="hidden" style="margin-top:16px;">
-            <h3>توزيع أسعار أجزاء المقدمة (10 أجزاء + البيع كاملة — اختياري)</h3>
+            <h3>توزيع أسعار أجزاء المقدمة (10 أجزاء — اختياري)</h3>
             <div class="parts-grid" id="clipPartsInputs"></div>
           </div>
         </div>
@@ -410,7 +410,7 @@
         <div class="card">
           <h2>إضافة حساب عميل</h2>
           <form id="custForm" class="form-grid">
-            <div class="field"><label>اسم العميل (يسجل الدخول به ويظهر في فواتيره)</label><input id="custName" required placeholder="مثال: محمد سالم" /></div>
+            <div class="field"><label>اسم العميل (يسجل به دخول ويظهر في فواتيره)</label><input id="custName" required placeholder="مثال: محمد سالم" /></div>
             <div class="field"><label>رقم الهاتف</label><input id="custPhone" required placeholder="مثال: 0910000000" /></div>
             <div class="field"><label>كلمة المرور</label><input id="custPass" required placeholder="••••••" /></div>
             <div class="field" style="justify-content:flex-end;"><button class="btn" type="submit">إنشاء حساب العميل</button></div>
@@ -418,7 +418,7 @@
         </div>
         <div class="card">
           <h3>قائمة العملاء</h3>
-          <div class="table-wrap"><table><thead><tr><th>الاسم (الدخول)</th><th>رقم الهاتف</th><th>كلمة المرور</th><th>تعديل / حذف</th></tr></thead><tbody id="custTbody"></tbody></table></div>
+          <div class="table-wrap"><table><thead><tr><th>اسم العميل (الدخول)</th><th>رقم الهاتف</th><th>كلمة المرور</th><th>تعديل / حذف</th></tr></thead><tbody id="custTbody"></tbody></table></div>
         </div>
       </section>
 
@@ -602,17 +602,16 @@
 
   <script>
     const CLIP_PARTS = [
-      "بروانطي",
       "فنار يمين",
       "فنار يسار",
       "فلطوري يمين",
       "فلطوري يسار",
       "صدر",
-      "رضطوري ماء",
-      "رضطوري مكيف",
-      "مروحة",
-      "غطاء رضطوري",
-      "البيع كاملة"
+      "بروانطي",
+      "ماسكارينا",
+      "ريداتوري ماء",
+      "ريداتوري تكييف",
+      "مروحة"
     ];
     const STORAGE_KEY = "sahiri_pos_v9_state";
     const SESSION_KEY = "sahiri_pos_v9_session";
@@ -731,7 +730,6 @@
       e.preventDefault();
       const uRaw = document.getElementById("loginUser").value.trim();
       const u = uRaw.toLowerCase();
-      const uDigits = normalizeDigits(uRaw).replace(/\s+/g, "");
       const p = document.getElementById("loginPass").value;
       const staffList = Array.isArray(state.staff) ? state.staff : [];
       const matchedStaff = staffList.find(s => (s.username || "").toLowerCase() === u && s.password === p);
@@ -746,11 +744,10 @@
         const cust = (state.customers || []).find(c => {
           const cName = (c.name || "").trim().toLowerCase();
           const cUser = (c.username || "").trim().toLowerCase();
-          const cPhone = normalizeDigits(c.phone || "").replace(/\s+/g, "");
-          return (cName === u || cUser === u || (uDigits && cPhone && cPhone === uDigits)) && c.password === p;
+          return (cName === u || cUser === u) && c.password === p;
         });
         if (!cust) return showToast("بيانات الدخول غير صحيحة");
-        session = { role: "customer", user: cust.name || cust.username, displayName: cust.name, phone: cust.phone || "", customerName: cust.name };
+        session = { role: "customer", user: cust.name, displayName: cust.name, phone: cust.phone || "", customerName: cust.name };
       }
       localStorage.setItem(SESSION_KEY, JSON.stringify(session)); bootApp();
     });
@@ -825,14 +822,14 @@
     window.editCustomer = function(id) {
       const c = state.customers.find(x => x.id === id); if (!c) return;
       openEditModal("تعديل حساب العميل", [
-        { name: "name", label: "الاسم (يسجل الدخول به)", value: c.name, required: true },
-        { name: "phone", label: "رقم الهاتف", value: c.phone || c.username || "", required: true },
+        { name: "name", label: "اسم العميل (يسجل به دخول)", value: c.name, required: true },
+        { name: "phone", label: "رقم الهاتف", value: c.phone || "", required: true },
         { name: "password", label: "كلمة المرور", value: c.password, required: true }
       ], (d) => { c.name = d.name.trim(); c.phone = d.phone.trim(); c.username = c.name; c.password = d.password.trim(); saveState("edit_customer"); renderCustomers(); populateCustomerSelect(); showToast("تم التعديل"); });
     };
     window.deleteCustomer = function(id) { state.customers = state.customers.filter(c => c.id !== id); saveState("del_customer"); renderCustomers(); populateCustomerSelect(); showToast("تم حذف العميل"); };
     function renderCustomers() {
-      document.getElementById("custTbody").innerHTML = (state.customers || []).map(c => `<tr><td>${escapeHtml(c.name)}</td><td>${escapeHtml(c.phone || c.username || "—")}</td><td>${escapeHtml(c.password || "")}</td><td><button class="btn secondary sm" onclick="editCustomer('${c.id}')">تعديل</button> <button class="btn danger sm" onclick="deleteCustomer('${c.id}')">حذف</button></td></tr>`).join("") || `<tr><td colspan="4" style="text-align:center;color:var(--muted);">لا يوجد عملاء — أضف عميلاً من النموذج بالأعلى</td></tr>`;
+      document.getElementById("custTbody").innerHTML = (state.customers || []).map(c => `<tr><td>${escapeHtml(c.name)}</td><td>${escapeHtml(c.phone || "—")}</td><td>${escapeHtml(c.password || "")}</td><td><button class="btn secondary sm" onclick="editCustomer('${c.id}')">تعديل</button> <button class="btn danger sm" onclick="deleteCustomer('${c.id}')">حذف</button></td></tr>`).join("") || `<tr><td colspan="4" style="text-align:center;color:var(--muted);">لا يوجد عملاء — أضف عميلاً من النموذج بالأعلى</td></tr>`;
     }
 
     function ensureStaffSeed() {
