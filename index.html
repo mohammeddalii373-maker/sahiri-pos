@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head>
+<link rel="manifest" href="./manifest.webmanifest" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>منظومة السحيري — إدارة المخزون والمبيعات</title>
@@ -1044,6 +1044,11 @@
     }
     window.addEventListener("online", updateNetStatus); window.addEventListener("offline", updateNetStatus);
     updateNetStatus(); if (session) bootApp();
+    if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
   </script>
 </body>
 </html>
