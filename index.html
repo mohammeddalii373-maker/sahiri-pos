@@ -108,7 +108,6 @@
       .sidebar.open { right: 0; }
       .main { padding: 14px; }
     }
-    /* تحسينات استخدام متجاوبة مع الهاتف والكمبيوتر دون تغيير وظائف الصفحات */
     .main { min-width: 0; }
     .card { min-width: 0; }
     .form-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
@@ -589,7 +588,7 @@
           </form>
           <p style="color:var(--muted);font-size:13px;">يُحفظ تلقائياً سجل نسخ احتياطية محلية قبل كل تعديل على نفس الجهاز (آخر 7 نسخ). يُفضّل أيضاً تصدير ملف JSON والاحتفاظ به خارج الجهاز بشكل دوري.</p>
           <div style="display:flex;gap:10px;flex-wrap:wrap;">
-            <button class="btn secondary" id="exportBtn type="button">تصدير JSON</button>
+            <button class="btn secondary" id="exportBtn" type="button">تصدير JSON</button>
             <button class="btn warn" id="restoreAutoBackupBtn" type="button">استرجاع آخر نسخة تلقائية</button>
             <label class="btn secondary" style="cursor:pointer;">استيراد JSON<input id="importInput" type="file" accept=".json" hidden /></label>
           </div>
@@ -610,7 +609,7 @@
       </div>
       <div id="invBody" style="margin-bottom:16px;"></div>
       <div class="modal-actions" style="display:flex;gap:8px;justify-content:flex-end;">
-        <button class="btn" onclick="window.print()">طباعة / PDF</button>
+        <button class="btn" id="printInvoiceBtn" type="button">طباعة / PDF</button>
         <button class="btn secondary" id="closeModalBtn" type="button">إغلاق</button>
       </div>
     </div>
@@ -647,18 +646,9 @@
   <div id="toast" class="toast hidden"></div>
 
   <script>
-    // الخيارات المعتمدة لأجزاء المقدمة فقط — لا تُضاف خيارات أخرى.
     const CLIP_PARTS = [
-      "فنار يمين",
-      "فنار يسار",
-      "فلطوري يمين",
-      "فلطوري يسار",
-      "صدر",
-      "بروانطي",
-      "ماسكارينا",
-      "ريداتوري ماء",
-      "ريداتوري تكييف",
-      "مروحة فقط"
+      "فنار يمين", "فنار يسار", "فلطوري يمين", "فلطوري يسار",
+      "صدر", "بروانطي", "ماسكارينا", "ريداتوري ماء", "ريداتوري تكييف", "مروحة فقط"
     ];
     const STORAGE_KEY = "sahiri_pos_v9_state";
     const SESSION_KEY = "sahiri_pos_v9_session";
@@ -689,7 +679,6 @@
         const parsed = { ...defaultState(), ...JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") };
         parsed.sync = { ...defaultState().sync, ...(parsed.sync || {}), auto: parsed.sync?.auto !== false };
         parsed.worker = { ...defaultState().worker, ...(parsed.worker || {}) };
-        // توحيد أسماء أجزاء المقدمات القديمة مع القائمة المعتمدة.
         parsed.items = (Array.isArray(parsed.items) ? parsed.items : []).map(item => {
           if (item?.usedType === "clip" && Array.isArray(item.parts)) {
             item.parts = item.parts.map((part, index) => ({
@@ -726,13 +715,11 @@
 
     function saveState(opName = "local", enqueue = true) {
       const now = Date.now();
-      // سجل تدقيق تلقائي لكل عملية حفظ دون تخزين كلمات المرور أو تفاصيل حساسة.
       if (!Array.isArray(state.auditLog)) state.auditLog = [];
       state.auditLog.unshift({ id: "AUD-" + now + "-" + Math.random().toString(36).slice(2, 7), at: now,
         action: String(opName || "local"), actor: session?.displayName || session?.user || "النظام",
         role: session?.role || "system" });
       state.auditLog = state.auditLog.slice(0, 2000);
-      // نسخة استرجاع محلية قبل استبدال آخر حالة محفوظة، مع الاحتفاظ بآخر 7 نسخ.
       try {
         const previous = localStorage.getItem(STORAGE_KEY);
         if (previous) {
@@ -876,15 +863,21 @@
       editHandler = onSave;
       document.getElementById("editModal").classList.remove("hidden");
     }
-    document.getElementById("closeEditModalBtn").addEventListener("click", () => { document.getElementById("editModal").classList.add("hidden"); editHandler = null; });
+    function closeEditModal() {
+      document.getElementById("editModal").classList.add("hidden");
+      editHandler = null;
+    }
+    document.getElementById("closeEditModalBtn").addEventListener("click", closeEditModal);
+    document.getElementById("editModal").addEventListener("click", (e) => {
+      if (e.target.id === "editModal") closeEditModal();
+    });
     document.getElementById("editForm").addEventListener("submit", (e) => {
       e.preventDefault();
       if (!editHandler) return;
       const data = {};
       new FormData(e.target).forEach((v, k) => { data[k] = v; });
       editHandler(data);
-      document.getElementById("editModal").classList.add("hidden");
-      editHandler = null;
+      closeEditModal();
     });
 
     document.getElementById("custForm").addEventListener("submit", (e) => {
@@ -1134,14 +1127,15 @@
       } catch { hint.textContent = "تعذر فتح الكاميرا؛ أدخل الكود يدوياً."; }
     }
     function stopQrScan() { cancelAnimationFrame(qrScanRaf); if (qrStream) { qrStream.getTracks().forEach(t => t.stop()); qrStream = null; } document.getElementById("qrScanModal").classList.add("hidden"); }
-    document.getElementById("openQrScanBtn").addEventListener("click", startQrScan); document.getElementById("closeQrScanBtn").addEventListener("click", stopQrScan);
+    document.getElementById("openQrScanBtn").addEventListener("click", startQrScan);
+    document.getElementById("closeQrScanBtn").addEventListener("click", stopQrScan);
+    document.getElementById("qrScanModal").addEventListener("click", (e) => { if (e.target.id === "qrScanModal") stopQrScan(); });
     document.getElementById("applyQrManualBtn").addEventListener("click", () => applyQrPayload(document.getElementById("qrManualInput").value));
 
     document.getElementById("posForm").addEventListener("submit", (e) => {
       e.preventDefault();
       const it = state.items.find(x => x.id === document.getElementById("posItemId").value); if (!it) return showToast("اختر صنفاً أولاً");
       const price = session.role === "customer" ? it.sell : Number(document.getElementById("posPrice").value || 0);
-      // حساب العميل يحدد اسمه تلقائياً؛ لا يعتمد على اختيار يدوي في شاشة البيع.
       const customer = session.role === "customer"
         ? (session.customerName || session.displayName || session.user || "")
         : document.getElementById("posCustomerSelect").value;
@@ -1169,8 +1163,14 @@
         const allocCost = it.cost * qty; it.qty -= qty; it.remainingValue = it.cost * it.qty;
         saleRecord = { id: "INV-" + Date.now().toString().slice(-6), createdAt: Date.now(), dateISO: new Date().toISOString(), date: new Date().toLocaleString("ar-LY"), section: it.section, itemId: it.id, code: it.code || "—", clipMode: "normal", desc: it.name, qty, unitPrice: price, total: price * qty, costAllocated: allocCost, profit: (price * qty) - allocCost, customer, customerPhone, paymentMethod, sellerName, sellerPhone, refunded: false };
       }
-      state.sales.unshift(saleRecord); saveState("sale"); selectedPosItemId = ""; document.getElementById("posItemId").value = ""; document.getElementById("posSelectedLabel").value = ""; document.getElementById("posItemCode").value = "";
-      renderAll(); openInvoice(saleRecord);
+      state.sales.unshift(saleRecord);
+      saveState("sale");
+      selectedPosItemId = "";
+      document.getElementById("posItemId").value = "";
+      document.getElementById("posSelectedLabel").value = "";
+      document.getElementById("posItemCode").value = "";
+      openInvoice(saleRecord);
+      try { renderAll(); } catch (err) { console.warn("renderAll after sale:", err); }
     });
 
     function applySaleStatusChange(s, toRefunded) {
@@ -1266,11 +1266,16 @@
     });
 
     function drawSimpleQR(canvas, text) {
+      if (!canvas) return;
       const ctx = canvas.getContext("2d"); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
       const size = 21, cell = Math.floor(canvas.width / size); let hash = 2166136261;
       for (let i = 0; i < text.length; i++) { hash ^= text.charCodeAt(i); hash = Math.imul(hash, 16777619); }
       ctx.fillStyle = "#0f172a";
       for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) { const finder = (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7); const bit = finder ? ((r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4)) ? 1 : 0) : (((hash >>> ((r * size + c) % 31)) ^ (r * 7 + c * 13)) & 1); if (bit) ctx.fillRect(c * cell, r * cell, cell - 0.5, cell - 0.5); }
+    }
+    function closeInvoiceModal() {
+      const modal = document.getElementById("invoiceModal");
+      if (modal) modal.classList.add("hidden");
     }
     function openInvoice(s) {
       const qty = Math.max(1, Number(s.qty || 1));
@@ -1323,7 +1328,18 @@
       document.getElementById("invoiceModal").classList.remove("hidden");
     }
     window.openItemQR = function(itemId) { const it = state.items.find(x => x.id === itemId); if (!it) return; document.getElementById("modalTitle").textContent = "ملصق QR للصنف"; document.getElementById("invMeta").textContent = `${it.name} ${it.code ? "| كود: " + it.code : ""}`; document.getElementById("invBody").innerHTML = `<p><strong>القسم:</strong> ${it.section === "new" ? "قطع جديدة" : "استعمال أوروبي"}</p><p><strong>سعر البيع:</strong> ${fmt(it.sell)}</p><p><strong>الكود المربوط:</strong> ITEM:${it.id}</p>`; drawSimpleQR(document.getElementById("qrCanvas"), `ITEM:${it.id}`); document.getElementById("invoiceModal").classList.remove("hidden"); };
-    document.getElementById("closeModalBtn").addEventListener("click", () => document.getElementById("invoiceModal").classList.add("hidden"));
+    document.getElementById("printInvoiceBtn").addEventListener("click", () => window.print());
+    document.getElementById("closeModalBtn").addEventListener("click", closeInvoiceModal);
+    document.getElementById("invoiceModal").addEventListener("click", (e) => {
+      if (e.target.id === "invoiceModal") closeInvoiceModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeInvoiceModal();
+        closeEditModal();
+        if (qrStream) stopQrScan();
+      }
+    });
     document.getElementById("syncNowBtn").addEventListener("click", syncToFirestore);
     document.getElementById("invSearch").addEventListener("input", renderInventoryTable); document.getElementById("invFilterSec").addEventListener("change", renderInventoryTable);
     document.getElementById("srSearch").addEventListener("input", renderSalesReport); document.getElementById("srSec").addEventListener("change", renderSalesReport); document.getElementById("srStatus").addEventListener("change", renderSalesReport);
@@ -1462,10 +1478,10 @@
     window.addEventListener("online", updateNetStatus); window.addEventListener("offline", updateNetStatus);
     updateNetStatus(); if (session) bootApp();
     if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
-  });
-}
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>
