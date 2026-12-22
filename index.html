@@ -141,6 +141,7 @@
       <button class="nav-btn admin-only" data-page="add-item">إضافة القطع</button>
       <button class="nav-btn admin-only" data-page="inventory">الجرد</button>
       <button class="nav-btn admin-only" data-page="customers">حسابات العملاء</button>
+      <button class="nav-btn admin-only" data-page="staff">إدارة المستخدمين</button>
       <button class="nav-btn staff-only" data-page="expenses">المصروفات والمسحوبات</button>
       <button class="nav-btn admin-only" data-page="payroll">مرتب العامل وإيجار المبنى</button>
       <button class="nav-btn admin-only" data-page="capital">رأس المال</button>
@@ -408,6 +409,38 @@
         </div>
       </section>
 
+      <!-- 6b. إدارة المستخدمين (المدير والبائعون في صفحة واحدة) -->
+      <section id="page-staff" class="page admin-only">
+        <div class="card">
+          <h2>إضافة مستخدم / عامل جديد</h2>
+          <form id="staffForm" class="form-grid">
+            <div class="field"><label>الاسم الكامل</label><input id="staffName" required placeholder="مثال: أحمد علي" /></div>
+            <div class="field"><label>اسم الدخول</label><input id="staffUser" required placeholder="مثال: seller2" /></div>
+            <div class="field"><label>كلمة المرور</label><input id="staffPass" required placeholder="••••••" /></div>
+            <div class="field"><label>رقم الهاتف (يُطبع في الفاتورة)</label><input id="staffPhone" placeholder="مثال: 0910000000" /></div>
+            <div class="field">
+              <label>الدور</label>
+              <select id="staffRole">
+                <option value="seller">بائع / عامل (seller)</option>
+                <option value="admin">مدير (admin)</option>
+              </select>
+            </div>
+            <div class="field" style="justify-content:flex-end;"><button class="btn" type="submit">إضافة المستخدم</button></div>
+          </form>
+        </div>
+        <div class="card">
+          <h3>جميع المستخدمين والحسابات (تعديل مباشر في صفحة واحدة)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>الاسم</th><th>اسم الدخول</th><th>كلمة المرور</th><th>رقم الهاتف</th><th>الدور</th><th>الحالة</th><th>تعديل / تفعيل</th></tr>
+              </thead>
+              <tbody id="staffTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       <!-- 7. المصروفات -->
       <section id="page-expenses" class="page staff-only">
         <div class="card">
@@ -433,6 +466,7 @@
           <h2>إعداد مرتب العامل وإيجار المبنى</h2>
           <form id="salaryForm" class="form-grid">
             <div class="field"><label>اسم العامل</label><input id="workerName" required /></div>
+            <div class="field"><label>رقم هاتف العامل (للفاتورة)</label><input id="workerPhone" placeholder="09x..." /></div>
             <div class="field"><label>الراتب الأساسي الشهري</label><input id="workerBaseSalary" type="number" step="0.01" min="0" required /></div>
             <div class="field"><label>إيجار المبنى الشهري</label><input id="monthlyRent" type="number" step="0.01" min="0" required /></div>
             <div class="field" style="justify-content:flex-end;"><button class="btn" type="submit">حفظ الإعدادات</button></div>
@@ -561,7 +595,7 @@
         auth: { admin: "123456", seller: "123456" },
         customers: [],
         sync: { projectId: "", docId: "main_state", auto: true },
-        worker: { name: "العامل الرئيسي", baseSalary: 0, monthlyRent: 0 },
+        worker: { name: "العامل الرئيسي", phone: "", baseSalary: 0, monthlyRent: 0 },
         closings: [],
         items: [], sales: [], expenses: [], capital: [], queue: []
       };
@@ -657,12 +691,19 @@
       e.preventDefault();
       const u = document.getElementById("loginUser").value.trim().toLowerCase();
       const p = document.getElementById("loginPass").value;
-      if (u === "admin" && p === state.auth.admin) session = { role: "admin", user: "admin", customerName: "" };
-      else if (u === "seller" && p === state.auth.seller) session = { role: "seller", user: "seller", customerName: "" };
-      else {
+      const staffList = Array.isArray(state.staff) ? state.staff : [];
+      const matchedStaff = staffList.find(s => (s.username || "").toLowerCase() === u && s.password === p);
+      if (matchedStaff) {
+        if (matchedStaff.active === false) return showToast("هذا الحساب موقوف حالياً");
+        session = { role: matchedStaff.role === "admin" ? "admin" : "seller", user: matchedStaff.username, displayName: matchedStaff.name, phone: matchedStaff.phone || "", customerName: "" };
+      } else if (u === "admin" && p === state.auth.admin) {
+        session = { role: "admin", user: "admin", displayName: state.worker?.name || "المدير", phone: state.worker?.phone || "", customerName: "" };
+      } else if (u === "seller" && p === state.auth.seller) {
+        session = { role: "seller", user: "seller", displayName: state.worker?.name || "البائع", phone: state.worker?.phone || "", customerName: "" };
+      } else {
         const cust = (state.customers || []).find(c => (c.username || "").toLowerCase() === u && c.password === p);
         if (!cust) return showToast("بيانات الدخول غير صحيحة");
-        session = { role: "customer", user: cust.username, customerName: cust.name };
+        session = { role: "customer", user: cust.username, displayName: cust.name, phone: "", customerName: cust.name };
       }
       localStorage.setItem(SESSION_KEY, JSON.stringify(session)); bootApp();
     });
@@ -687,7 +728,7 @@
       renderClipPartInputs(); syncAddSectionUI(); renderAll(); pullFromFirestore();
     }
 
-    const pageTitles = { pos: "البيع السريع", "sales-report": "المبيعات", sales: "المبيعات والاسترجاع", "add-item": "إضافة القطع", inventory: "الجرد التفصيلي", customers: "حسابات العملاء", expenses: "المصروفات والمسحوبات", payroll: "مرتب العامل وإيجار المبنى", capital: "رأس المال", settings: "الإعدادات والمزامنة" };
+    const pageTitles = { pos: "البيع السريع", "sales-report": "المبيعات", sales: "المبيعات والاسترجاع", "add-item": "إضافة القطع", inventory: "الجرد التفصيلي", customers: "حسابات العملاء", staff: "إدارة المستخدمين", expenses: "المصروفات والمسحوبات", payroll: "مرتب العامل وإيجار المبنى", capital: "رأس المال", settings: "الإعدادات والمزامنة" };
     document.querySelectorAll(".nav-btn[data-page]").forEach(btn => {
       btn.addEventListener("click", () => {
         const target = btn.dataset.page;
@@ -742,6 +783,65 @@
     function renderCustomers() {
       document.getElementById("custTbody").innerHTML = (state.customers || []).map(c => `<tr><td>${c.name}</td><td>${c.username}</td><td><button class="btn secondary sm" onclick="editCustomer('${c.id}')">تعديل</button> <button class="btn danger sm" onclick="deleteCustomer('${c.id}')">حذف</button></td></tr>`).join("") || `<tr><td colspan="3" style="text-align:center;color:var(--muted);">لا يوجد عملاء</td></tr>`;
     }
+
+    function ensureStaffSeed() {
+      if (!Array.isArray(state.staff)) state.staff = [];
+      if (!state.staff.length) {
+        state.staff = [
+          { id: "stf_admin", name: "المدير", username: "admin", password: state.auth.admin || "123456", phone: state.worker?.phone || "", role: "admin", active: true },
+          { id: "stf_seller", name: state.worker?.name || "البائع", username: "seller", password: state.auth.seller || "123456", phone: state.worker?.phone || "", role: "seller", active: true }
+        ];
+      }
+    }
+    document.getElementById("staffForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      ensureStaffSeed();
+      const username = document.getElementById("staffUser").value.trim();
+      if (state.staff.some(s => (s.username || "").toLowerCase() === username.toLowerCase())) return showToast("اسم الدخول مستخدم مسبقاً");
+      const rec = {
+        id: "stf_" + Date.now(),
+        name: document.getElementById("staffName").value.trim(),
+        username,
+        password: document.getElementById("staffPass").value.trim(),
+        phone: document.getElementById("staffPhone").value.trim(),
+        role: document.getElementById("staffRole").value === "admin" ? "admin" : "seller",
+        active: true
+      };
+      state.staff.push(rec);
+      if (rec.username.toLowerCase() === "admin") state.auth.admin = rec.password;
+      if (rec.username.toLowerCase() === "seller") { state.auth.seller = rec.password; state.worker.name = rec.name; state.worker.phone = rec.phone; }
+      saveState("add_staff"); e.target.reset(); renderStaff(); showToast("تمت إضافة المستخدم");
+    });
+    window.editStaff = function(id) {
+      ensureStaffSeed();
+      const s = state.staff.find(x => x.id === id); if (!s) return;
+      openEditModal("تعديل المستخدم والحساب", [
+        { name: "name", label: "الاسم الكامل", value: s.name, required: true },
+        { name: "username", label: "اسم الدخول", value: s.username, required: true },
+        { name: "password", label: "كلمة المرور", value: s.password, required: true },
+        { name: "phone", label: "رقم الهاتف", value: s.phone || "" },
+        { name: "role", label: "الدور", type: "select", value: s.role, options: [{ value: "seller", label: "بائع / عامل (seller)" }, { value: "admin", label: "مدير (admin)" }] },
+        { name: "active", label: "الحالة", type: "select", value: s.active === false ? "0" : "1", options: [{ value: "1", label: "نشط" }, { value: "0", label: "موقوف" }] }
+      ], (d) => {
+        s.name = d.name.trim(); s.username = d.username.trim(); s.password = d.password.trim(); s.phone = d.phone.trim();
+        s.role = d.role === "admin" ? "admin" : "seller"; s.active = d.active === "1";
+        if (s.username.toLowerCase() === "admin") state.auth.admin = s.password;
+        if (s.username.toLowerCase() === "seller") { state.auth.seller = s.password; state.worker.name = s.name; state.worker.phone = s.phone; }
+        saveState("edit_staff"); renderStaff(); showToast("تم تحديث بيانات المستخدم");
+      });
+    };
+    window.toggleStaffActive = function(id) {
+      ensureStaffSeed();
+      const s = state.staff.find(x => x.id === id); if (!s) return;
+      s.active = s.active === false ? true : false;
+      saveState("toggle_staff"); renderStaff();
+    };
+    function renderStaff() {
+      ensureStaffSeed();
+      const tb = document.getElementById("staffTbody"); if (!tb) return;
+      tb.innerHTML = state.staff.map(s => `<tr><td>${s.name}</td><td>${s.username}</td><td>${s.password}</td><td>${s.phone || "—"}</td><td>${s.role === "admin" ? "مدير" : "بائع"}</td><td>${s.active === false ? "موقوف" : "نشط"}</td><td><button class="btn secondary sm" onclick="editStaff('${s.id}')">تعديل</button> <button class="btn warn sm" onclick="toggleStaffActive('${s.id}')">${s.active === false ? "تفعيل" : "إيقاف"}</button></td></tr>`).join("");
+    }
+
     function populateCustomerSelect() {
       document.getElementById("posCustomerSelect").innerHTML = [`<option value="نقدي (عام)">نقدي (عام)</option>`].concat((state.customers || []).map(c => `<option value="${c.name}">${c.name}</option>`)).join("");
     }
@@ -879,15 +979,15 @@
           const idx = Number(document.getElementById("posClipPartSelect").value), part = it.parts[idx]; if (!part || part.sold) return showToast("الجزء غير متاح");
           const est = it.parts.reduce((s, p) => s + Number(p.price || 0), 0), allocCost = Number((it.cost * (est > 0 ? Number(part.price || 0) / est : 1 / it.parts.length)).toFixed(2));
           part.sold = true; it.remainingValue = Math.max(0, Number((it.remainingValue - allocCost).toFixed(2)));
-          saleRecord = { id: "INV-" + Date.now().toString().slice(-6), date: new Date().toLocaleString("ar-LY"), section: it.section, itemId: it.id, code: it.code || "—", clipMode: "part", partIdx: idx, desc: `${it.name} — ${part.name}`, qty: 1, total: price, costAllocated: allocCost, profit: price - allocCost, customer, paymentMethod, refunded: false };
+          saleRecord = { id: "INV-" + Date.now().toString().slice(-6), date: new Date().toLocaleString("ar-LY"), section: it.section, itemId: it.id, code: it.code || "—", clipMode: "part", partIdx: idx, desc: `${it.name} — ${part.name}`, qty: 1, total: price, costAllocated: allocCost, profit: price - allocCost, customer, paymentMethod, sellerName: session.displayName || session.user || "", sellerPhone: session.phone || state.worker?.phone || "", refunded: false };
         } else {
           const allocCost = it.remainingValue; it.parts.forEach(p => p.sold = true); it.remainingValue = 0;
-          saleRecord = { id: "INV-" + Date.now().toString().slice(-6), date: new Date().toLocaleString("ar-LY"), section: it.section, itemId: it.id, code: it.code || "—", clipMode: "full", desc: `${it.name} (مقدمة كاملة)`, qty: 1, total: price, costAllocated: allocCost, profit: price - allocCost, customer, paymentMethod, refunded: false };
+          saleRecord = { id: "INV-" + Date.now().toString().slice(-6), date: new Date().toLocaleString("ar-LY"), section: it.section, itemId: it.id, code: it.code || "—", clipMode: "full", desc: `${it.name} (مقدمة كاملة)`, qty: 1, total: price, costAllocated: allocCost, profit: price - allocCost, customer, paymentMethod, sellerName: session.displayName || session.user || "", sellerPhone: session.phone || state.worker?.phone || "", refunded: false };
         }
       } else {
         const qty = Math.max(1, Number(document.getElementById("posQty").value || 1)); if (qty > it.qty) return showToast("الكمية غير متوفرة");
         const allocCost = it.cost * qty; it.qty -= qty; it.remainingValue = it.cost * it.qty;
-        saleRecord = { id: "INV-" + Date.now().toString().slice(-6), date: new Date().toLocaleString("ar-LY"), section: it.section, itemId: it.id, code: it.code || "—", clipMode: "normal", desc: it.name, qty, total: price * qty, costAllocated: allocCost, profit: (price * qty) - allocCost, customer, paymentMethod, refunded: false };
+        saleRecord = { id: "INV-" + Date.now().toString().slice(-6), date: new Date().toLocaleString("ar-LY"), section: it.section, itemId: it.id, code: it.code || "—", clipMode: "normal", desc: it.name, qty, total: price * qty, costAllocated: allocCost, profit: (price * qty) - allocCost, customer, paymentMethod, sellerName: session.displayName || session.user || "", sellerPhone: session.phone || state.worker?.phone || "", refunded: false };
       }
       state.sales.unshift(saleRecord); saveState("sale"); selectedPosItemId = ""; document.getElementById("posItemId").value = ""; document.getElementById("posSelectedLabel").value = ""; document.getElementById("posItemCode").value = "";
       renderAll(); openInvoice(saleRecord);
@@ -944,7 +1044,7 @@
     window.editExpense = function(id) { const ex = state.expenses.find(x => x.id === id); if (!ex) return; openEditModal("تعديل مصروف / سحب", [{ name: "type", label: "النوع", type: "select", value: ex.type, options: [{ value: "shop", label: "مصروف محل" }, { value: "worker_advance", label: "سحب عامل" }] }, { name: "worker", label: "العامل", value: ex.worker || "" }, { name: "amount", label: "المبلغ", type: "number", value: ex.amount, required: true }, { name: "note", label: "ملاحظة", value: ex.note || "" }], (d) => { ex.type = d.type; ex.worker = d.worker.trim(); ex.amount = Number(d.amount || 0); ex.note = d.note.trim(); saveState("edit_expense"); renderAll(); showToast("تم التعديل"); }); };
     window.deleteExpense = function(id) { state.expenses = state.expenses.filter(x => x.id !== id); saveState("del_expense"); renderAll(); };
 
-    document.getElementById("salaryForm").addEventListener("submit", (e) => { e.preventDefault(); state.worker.name = document.getElementById("workerName").value.trim(); state.worker.baseSalary = Number(document.getElementById("workerBaseSalary").value || 0); state.worker.monthlyRent = Number(document.getElementById("monthlyRent").value || 0); saveState("salary_rent"); renderAll(); showToast("تم حفظ الراتب والإيجار"); });
+    document.getElementById("salaryForm").addEventListener("submit", (e) => { e.preventDefault(); state.worker.name = document.getElementById("workerName").value.trim(); state.worker.phone = (document.getElementById("workerPhone")?.value || "").trim(); state.worker.baseSalary = Number(document.getElementById("workerBaseSalary").value || 0); state.worker.monthlyRent = Number(document.getElementById("monthlyRent").value || 0); saveState("salary_rent"); renderAll(); showToast("تم حفظ الراتب والإيجار"); });
     document.getElementById("closeMonthBtn").addEventListener("click", () => {
       const month = document.getElementById("closeMonthInput").value || new Date().toISOString().slice(0, 7);
       if (state.closings.some(c => c.month === month) && !confirm(`الشهر ${month} مقفّل مسبقاً. هل تريد تقفيله مرة أخرى؟`)) return;
@@ -962,7 +1062,7 @@
     window.deleteCapital = function(id) { state.capital = state.capital.filter(x => x.id !== id); saveState("del_capital"); renderAll(); };
 
     document.getElementById("syncForm").addEventListener("submit", (e) => { e.preventDefault(); state.sync.projectId = document.getElementById("fsProjectId").value.trim(); state.sync.docId = document.getElementById("fsDocId").value.trim() || "main_state"; state.sync.auto = document.getElementById("fsAutoSync").value === "1"; saveState("sync_cfg"); showToast("تم حفظ الإعدادات"); });
-    document.getElementById("passForm").addEventListener("submit", (e) => { e.preventDefault(); state.auth.admin = document.getElementById("adminPassInput").value.trim() || "123456"; state.auth.seller = document.getElementById("sellerPassInput").value.trim() || "123456"; saveState("auth_cfg", false); showToast("تم التحديث"); });
+    document.getElementById("passForm").addEventListener("submit", (e) => { e.preventDefault(); state.auth.admin = document.getElementById("adminPassInput").value.trim() || "123456"; state.auth.seller = document.getElementById("sellerPassInput").value.trim() || "123456"; ensureStaffSeed(); const adm = state.staff.find(x => x.username.toLowerCase() === "admin"); if (adm) adm.password = state.auth.admin; const slr = state.staff.find(x => x.username.toLowerCase() === "seller"); if (slr) slr.password = state.auth.seller; saveState("auth_cfg", false); renderStaff(); showToast("تم التحديث"); });
     document.getElementById("exportBtn").addEventListener("click", () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" })); a.download = `sahiri-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); });
     document.getElementById("importInput").addEventListener("change", async (e) => { const f = e.target.files?.[0]; if (!f) return; try { state = { ...defaultState(), ...JSON.parse(await f.text()) }; saveState("import"); renderAll(); showToast("تم الاستيراد"); } catch { showToast("ملف غير صالح"); } });
 
@@ -973,7 +1073,7 @@
       ctx.fillStyle = "#0f172a";
       for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) { const finder = (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7); const bit = finder ? ((r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4)) ? 1 : 0) : (((hash >>> ((r * size + c) % 31)) ^ (r * 7 + c * 13)) & 1); if (bit) ctx.fillRect(c * cell, r * cell, cell - 0.5, cell - 0.5); }
     }
-    function openInvoice(s) { document.getElementById("modalTitle").textContent = "فاتورة — السحيري لقطع الغيار"; document.getElementById("invMeta").textContent = `رقم: ${s.id} | ${s.date} | العميل: ${s.customer} | الدفع: ${s.paymentMethod}`; document.getElementById("invBody").innerHTML = `<p><strong>القسم:</strong> ${s.section === "new" ? "قطع جديدة" : "استعمال أوروبي"}</p><p><strong>الكود:</strong> ${s.code || "—"}</p><p><strong>البيان:</strong> ${s.desc}</p><p><strong>الكمية:</strong> ${s.qty}</p><p><strong>الإجمالي:</strong> ${fmt(s.total)}</p><p><strong>الحالة:</strong> ${s.refunded ? "مسترجعة" : "مكتملة"}</p>`; drawSimpleQR(document.getElementById("qrCanvas"), `${s.id}|${s.total}|${s.paymentMethod}`); document.getElementById("invoiceModal").classList.remove("hidden"); }
+    function openInvoice(s) { document.getElementById("modalTitle").textContent = "فاتورة — السحيري لقطع الغيار"; const sellerTxt = s.sellerName ? ` | البائع: ${s.sellerName}${s.sellerPhone ? " (" + s.sellerPhone + ")" : ""}` : ""; document.getElementById("invMeta").textContent = `رقم: ${s.id} | ${s.date} | العميل: ${s.customer} | الدفع: ${s.paymentMethod}${sellerTxt}`; document.getElementById("invBody").innerHTML = `<p><strong>القسم:</strong> ${s.section === "new" ? "قطع جديدة" : "استعمال أوروبي"}</p><p><strong>الكود:</strong> ${s.code || "—"}</p><p><strong>البيان:</strong> ${s.desc}</p><p><strong>الكمية:</strong> ${s.qty}</p><p><strong>الإجمالي:</strong> ${fmt(s.total)}</p><p><strong>الحالة:</strong> ${s.refunded ? "مسترجعة" : "مكتملة"}</p>`; drawSimpleQR(document.getElementById("qrCanvas"), `${s.id}|${s.total}|${s.paymentMethod}`); document.getElementById("invoiceModal").classList.remove("hidden"); }
     window.openItemQR = function(itemId) { const it = state.items.find(x => x.id === itemId); if (!it) return; document.getElementById("modalTitle").textContent = "ملصق QR للصنف"; document.getElementById("invMeta").textContent = `${it.name} ${it.code ? "| كود: " + it.code : ""}`; document.getElementById("invBody").innerHTML = `<p><strong>القسم:</strong> ${it.section === "new" ? "قطع جديدة" : "استعمال أوروبي"}</p><p><strong>سعر البيع:</strong> ${fmt(it.sell)}</p><p><strong>الكود المربوط:</strong> ITEM:${it.id}</p>`; drawSimpleQR(document.getElementById("qrCanvas"), `ITEM:${it.id}`); document.getElementById("invoiceModal").classList.remove("hidden"); };
     document.getElementById("closeModalBtn").addEventListener("click", () => document.getElementById("invoiceModal").classList.add("hidden"));
     document.getElementById("syncNowBtn").addEventListener("click", syncToFirestore);
@@ -988,7 +1088,7 @@
     }
 
     function renderAll() {
-      populateCustomerSelect(); renderCustomers(); renderPosSearch(); renderInventoryTable(); renderSalesReport(); renderSalesTable(); renderExpenses(); renderPayroll(); renderCapital(); renderKpis();
+      populateCustomerSelect(); renderCustomers(); renderStaff(); renderPosSearch(); renderInventoryTable(); renderSalesReport(); renderSalesTable(); renderExpenses(); renderPayroll(); renderCapital(); renderKpis();
       document.getElementById("fsProjectId").value = state.sync.projectId || ""; document.getElementById("fsDocId").value = state.sync.docId || "main_state"; document.getElementById("fsAutoSync").value = state.sync.auto ? "1" : "0";
       document.getElementById("adminPassInput").value = state.auth.admin; document.getElementById("sellerPassInput").value = state.auth.seller; updateQueueBadge();
     }
@@ -1024,7 +1124,7 @@
     }
 
     function renderPayroll() {
-      document.getElementById("workerName").value = state.worker.name || ""; document.getElementById("workerBaseSalary").value = state.worker.baseSalary || 0; document.getElementById("monthlyRent").value = state.worker.monthlyRent || 0;
+      document.getElementById("workerName").value = state.worker.name || ""; if (document.getElementById("workerPhone")) document.getElementById("workerPhone").value = state.worker.phone || ""; document.getElementById("workerBaseSalary").value = state.worker.baseSalary || 0; document.getElementById("monthlyRent").value = state.worker.monthlyRent || 0;
       const adv = state.expenses.filter(e => e.type === "worker_advance"), deductions = adv.reduce((a, b) => a + b.amount, 0), netSalary = (state.worker.baseSalary || 0) - deductions, rent = state.worker.monthlyRent || 0, totalClose = Math.max(0, netSalary) + rent;
       document.getElementById("payrollKpis").innerHTML = `<div class="kpi"><small>الراتب الأساسي</small><strong>${fmt(state.worker.baseSalary)}</strong></div><div class="kpi"><small>خصومات ومسحوبات العامل</small><strong>${fmt(deductions)}</strong></div><div class="kpi"><small>صافي المرتب (قد يكون سالباً)</small><strong class="${netSalary < 0 ? "neg" : "pos"}">${fmt(netSalary)}</strong></div><div class="kpi"><small>إيجار المبنى الشهري</small><strong>${fmt(rent)}</strong></div><div class="kpi"><small>إجمالي التقفيل المتوقع</small><strong>${fmt(totalClose)}</strong></div>`;
       document.getElementById("payrollTbody").innerHTML = adv.map(a => `<tr><td>${a.date}</td><td>${a.note || "سحب عامل"}</td><td>${fmt(a.amount)}</td></tr>`).join("") || `<tr><td colspan="3" style="text-align:center;color:var(--muted);">لا توجد خصومات</td></tr>`;
