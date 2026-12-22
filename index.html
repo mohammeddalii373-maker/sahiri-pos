@@ -92,8 +92,13 @@
 
     .toast { position: fixed; bottom: 18px; left: 18px; background: #0f172a; color: #fff; padding: 12px 16px; border-radius: 12px; box-shadow: var(--shadow); z-index: 9999; font-size: 14px; }
     .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.55); display: grid; place-items: center; padding: 16px; z-index: 5000; }
-    .modal { width: 100%; max-width: 540px; background: #fff; border-radius: 16px; padding: 22px; max-height: 90vh; overflow-y: auto; }
-    .invoice-head { display: flex; justify-content: space-between; gap: 12px; align-items: start; border-bottom: 1px dashed var(--border); padding-bottom: 12px; margin-bottom: 12px; }
+    .modal { width: 100%; max-width: 580px; background: #fff; border-radius: 16px; padding: 22px; max-height: 90vh; overflow-y: auto; }
+    .invoice-head { display: flex; justify-content: space-between; gap: 12px; align-items: start; border-bottom: 2px solid var(--border); padding-bottom: 12px; margin-bottom: 14px; }
+    .invoice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; font-size: 13.5px; margin-bottom: 12px; }
+    .invoice-table { width: 100%; border-collapse: collapse; margin: 10px 0 12px; font-size: 13.5px; }
+    .invoice-table th, .invoice-table td { border: 1px solid var(--border); padding: 8px 10px; text-align: right; white-space: normal; }
+    .invoice-total-box { display: flex; justify-content: space-between; align-items: center; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; font-weight: 700; }
+    .invoice-footer { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); font-size: 12.5px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
     video#qrVideo { width: 100%; max-height: 260px; border-radius: 12px; background: #0f172a; object-fit: cover; }
 
     .mobile-menu-btn { display: none; }
@@ -104,9 +109,11 @@
       .main { padding: 14px; }
     }
     @media print {
+      body { background: #fff; }
       .app-shell, .toast, .modal-actions { display: none !important; }
-      .modal-backdrop { position: static; background: none; padding: 0; }
-      .modal { box-shadow: none; max-width: 100%; }
+      .modal-backdrop { position: static; background: none; padding: 0; display: block; }
+      .modal { box-shadow: none; max-width: 100%; border: 0; padding: 0; max-height: none; overflow: visible; }
+      .invoice-total-box { background: #fff !important; border-color: #000 !important; }
     }
   </style>
 </head>
@@ -117,8 +124,8 @@
       <h1>منظومة السحيري</h1>
       <p>دخول المدير / البائع / حساب العميل</p>
       <div class="field" style="margin-bottom:12px;">
-        <label>اسم المستخدم أو هاتف العميل</label>
-        <input id="loginUser" required autocomplete="username" placeholder="admin أو seller أو حساب العميل" />
+        <label>اسم المستخدم أو اسم/هاتف العميل</label>
+        <input id="loginUser" required autocomplete="username" placeholder="admin أو seller أو اسم العميل" />
       </div>
       <div class="field" style="margin-bottom:16px;">
         <label>كلمة المرور</label>
@@ -204,7 +211,7 @@
               <label>طريقة بيع المقدمة</label>
               <select id="posClipMode">
                 <option value="part">بيع قطعة مفككة من المقدمة</option>
-                <option value="full">بيع المقدمة كاملة</option>
+                <option value="full">البيع كاملة</option>
               </select>
             </div>
             <div class="field hidden" id="posClipPartWrap">
@@ -302,10 +309,16 @@
           </div>
           <div class="voice-bar">
             <div>
-              <strong>تسجيل صوتي شامل:</strong>
-              <span id="voiceStatus" style="color:var(--muted);font-size:13px;">قل مثلاً: «الاسم فنار يمين، الكود 92101، الموديل إلنترا 2010، الشراء 160، البيع 190، الكمية 2»</span>
+              <strong>تسجيل صوتي شامل (عربي / إنجليزي):</strong>
+              <span id="voiceStatus" style="color:var(--muted);font-size:13px;">قل مثلاً: «الاسم فنار يمين، الكود 92101، الموديل إلنترا 2010، الشراء 160، البيع 190، الكمية 2» أو «Name headlight, Code 92101, Car Elantra»</span>
             </div>
-            <button class="btn accent" id="voiceSmartBtn" type="button">🎤 بدء التسجيل الذكي</button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <select id="voiceLangSelect" style="padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:#fff;font-weight:600;">
+                <option value="ar-LY">عربي (AR)</option>
+                <option value="en-US">إنجليزي (EN)</option>
+              </select>
+              <button class="btn accent" id="voiceSmartBtn" type="button">🎤 بدء التسجيل الذكي</button>
+            </div>
           </div>
           <div id="dupCodeAlert" class="alert-warn hidden">
             تنبيه: رقم الكود هذا موجود مسبقاً في المخزون. يمكنك الإضافة كدفعة جديدة، وسيتم توحيد سعر البيع مع نفس الكود تلقائياً.
@@ -334,7 +347,7 @@
             </div>
             <div class="field hidden" id="invUsedTypeWrap">
               <label>نوع الاستعمال الأوروبي</label>
-              <select id="invUsedType"><option value="normal">قطعة عادية</option><option value="clip">مقدمة (11 جزء)</option></select>
+              <select id="invUsedType"><option value="normal">قطعة عادية</option><option value="clip">مقدمة (10 أجزاء + البيع كاملة)</option></select>
             </div>
             <div class="field">
               <label>سعر الشراء (لهذه الدفعة)</label>
@@ -360,7 +373,7 @@
             <div class="field" style="justify-content:flex-end;"><button class="btn" type="submit">حفظ في المخزون</button></div>
           </form>
           <div id="clipPartsEditor" class="hidden" style="margin-top:16px;">
-            <h3>توزيع أسعار أجزاء المقدمة (11 جزء — اختياري)</h3>
+            <h3>توزيع أسعار أجزاء المقدمة (10 أجزاء + البيع كاملة — اختياري)</h3>
             <div class="parts-grid" id="clipPartsInputs"></div>
           </div>
         </div>
@@ -397,15 +410,15 @@
         <div class="card">
           <h2>إضافة حساب عميل</h2>
           <form id="custForm" class="form-grid">
-            <div class="field"><label>اسم العميل (يظهر تلقائياً في فواتيره)</label><input id="custName" required /></div>
-            <div class="field"><label>اسم الدخول / الهاتف</label><input id="custUser" required /></div>
-            <div class="field"><label>كلمة المرور</label><input id="custPass" required /></div>
+            <div class="field"><label>اسم العميل (يسجل الدخول به ويظهر في فواتيره)</label><input id="custName" required placeholder="مثال: محمد سالم" /></div>
+            <div class="field"><label>رقم الهاتف</label><input id="custPhone" required placeholder="مثال: 0910000000" /></div>
+            <div class="field"><label>كلمة المرور</label><input id="custPass" required placeholder="••••••" /></div>
             <div class="field" style="justify-content:flex-end;"><button class="btn" type="submit">إنشاء حساب العميل</button></div>
           </form>
         </div>
         <div class="card">
           <h3>قائمة العملاء</h3>
-          <div class="table-wrap"><table><thead><tr><th>الاسم</th><th>حساب الدخول</th><th>تعديل / حذف</th></tr></thead><tbody id="custTbody"></tbody></table></div>
+          <div class="table-wrap"><table><thead><tr><th>الاسم (الدخول)</th><th>رقم الهاتف</th><th>كلمة المرور</th><th>تعديل / حذف</th></tr></thead><tbody id="custTbody"></tbody></table></div>
         </div>
       </section>
 
@@ -543,7 +556,10 @@
   <div id="invoiceModal" class="modal-backdrop hidden">
     <div class="modal">
       <div class="invoice-head">
-        <div><h3 id="modalTitle" style="margin:0;">فاتورة — السحيري لقطع الغيار</h3><small id="invMeta" style="color:var(--muted);"></small></div>
+        <div>
+          <h3 id="modalTitle" style="margin:0;">فاتورة — السحيري لقطع الغيار</h3>
+          <small id="invMeta" style="color:var(--muted);display:block;margin-top:4px;"></small>
+        </div>
         <canvas id="qrCanvas" width="96" height="96"></canvas>
       </div>
       <div id="invBody" style="margin-bottom:16px;"></div>
@@ -585,7 +601,19 @@
   <div id="toast" class="toast hidden"></div>
 
   <script>
-    const CLIP_PARTS = ["فنار يمين","فنار يسار","فلطور يمين","فلطور يسار","صدام أمامي","شبك أمامي","كبوت","رديتر","مروحة تبريد","رفرف يمين","رفرف يسار"];
+    const CLIP_PARTS = [
+      "بروانطي",
+      "فنار يمين",
+      "فنار يسار",
+      "فلطوري يمين",
+      "فلطوري يسار",
+      "صدر",
+      "رضطوري ماء",
+      "رضطوري مكيف",
+      "مروحة",
+      "غطاء رضطوري",
+      "البيع كاملة"
+    ];
     const STORAGE_KEY = "sahiri_pos_v9_state";
     const SESSION_KEY = "sahiri_pos_v9_session";
 
@@ -627,6 +655,18 @@
       return String(str || "").replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632)).replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 1776));
     }
     function escapeAttr(str) { return String(str || "").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;"); }
+    function escapeHtml(str) { return String(str || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+    function getClipSummary(it) {
+      const parts = Array.isArray(it?.parts) ? it.parts : [];
+      const totalCount = parts.length || CLIP_PARTS.length;
+      const remainingCount = parts.filter(p => !p.sold).length;
+      const allSold = totalCount > 0 && remainingCount === 0;
+      const listedTotal = parts.reduce((s, p) => s + Number(p.price || 0), 0);
+      const soldTotal = parts.filter(p => p.sold).reduce((s, p) => s + Number(p.soldPrice ?? p.price ?? 0), 0);
+      const surplus = allSold && listedTotal > 0 ? Math.max(0, Number((soldTotal - listedTotal).toFixed(2))) : 0;
+      return { totalCount, remainingCount, allSold, listedTotal, soldTotal, surplus };
+    }
 
     function saveState(opName = "local", enqueue = true) {
       state.rev = (state.rev || 0) + 1; state.updatedAt = Date.now();
@@ -689,7 +729,9 @@
 
     document.getElementById("loginForm").addEventListener("submit", (e) => {
       e.preventDefault();
-      const u = document.getElementById("loginUser").value.trim().toLowerCase();
+      const uRaw = document.getElementById("loginUser").value.trim();
+      const u = uRaw.toLowerCase();
+      const uDigits = normalizeDigits(uRaw).replace(/\s+/g, "");
       const p = document.getElementById("loginPass").value;
       const staffList = Array.isArray(state.staff) ? state.staff : [];
       const matchedStaff = staffList.find(s => (s.username || "").toLowerCase() === u && s.password === p);
@@ -701,9 +743,14 @@
       } else if (u === "seller" && p === state.auth.seller) {
         session = { role: "seller", user: "seller", displayName: state.worker?.name || "البائع", phone: state.worker?.phone || "", customerName: "" };
       } else {
-        const cust = (state.customers || []).find(c => (c.username || "").toLowerCase() === u && c.password === p);
+        const cust = (state.customers || []).find(c => {
+          const cName = (c.name || "").trim().toLowerCase();
+          const cUser = (c.username || "").trim().toLowerCase();
+          const cPhone = normalizeDigits(c.phone || "").replace(/\s+/g, "");
+          return (cName === u || cUser === u || (uDigits && cPhone && cPhone === uDigits)) && c.password === p;
+        });
         if (!cust) return showToast("بيانات الدخول غير صحيحة");
-        session = { role: "customer", user: cust.username, displayName: cust.name, phone: "", customerName: cust.name };
+        session = { role: "customer", user: cust.name || cust.username, displayName: cust.name, phone: cust.phone || "", customerName: cust.name };
       }
       localStorage.setItem(SESSION_KEY, JSON.stringify(session)); bootApp();
     });
@@ -722,7 +769,7 @@
       document.getElementById("posCustomerSelectWrap").classList.toggle("hidden", isCustomer);
       document.getElementById("posCustomerLockedWrap").classList.toggle("hidden", !isCustomer);
       document.getElementById("posPrice").readOnly = isCustomer;
-      if (isCustomer) document.getElementById("posCustomerLocked").value = session.customerName;
+      if (isCustomer) document.getElementById("posCustomerLocked").value = session.customerName || session.user || "";
       if (!document.getElementById("closeMonthInput").value) document.getElementById("closeMonthInput").value = new Date().toISOString().slice(0, 7);
 
       renderClipPartInputs(); syncAddSectionUI(); renderAll(); pullFromFirestore();
@@ -768,20 +815,24 @@
 
     document.getElementById("custForm").addEventListener("submit", (e) => {
       e.preventDefault();
-      state.customers.push({ id: "cst_" + Date.now(), name: document.getElementById("custName").value.trim(), username: document.getElementById("custUser").value.trim(), password: document.getElementById("custPass").value.trim() });
+      const name = document.getElementById("custName").value.trim();
+      const phone = document.getElementById("custPhone").value.trim();
+      const password = document.getElementById("custPass").value.trim();
+      if (state.customers.some(c => (c.name || "").toLowerCase() === name.toLowerCase())) return showToast("اسم العميل مسجل مسبقاً");
+      state.customers.push({ id: "cst_" + Date.now(), name, username: name, phone, password });
       saveState("add_customer"); e.target.reset(); renderCustomers(); populateCustomerSelect(); showToast("تم إنشاء حساب العميل");
     });
     window.editCustomer = function(id) {
       const c = state.customers.find(x => x.id === id); if (!c) return;
       openEditModal("تعديل حساب العميل", [
-        { name: "name", label: "اسم العميل", value: c.name, required: true },
-        { name: "username", label: "اسم الدخول", value: c.username, required: true },
+        { name: "name", label: "الاسم (يسجل الدخول به)", value: c.name, required: true },
+        { name: "phone", label: "رقم الهاتف", value: c.phone || c.username || "", required: true },
         { name: "password", label: "كلمة المرور", value: c.password, required: true }
-      ], (d) => { c.name = d.name.trim(); c.username = d.username.trim(); c.password = d.password.trim(); saveState("edit_customer"); renderCustomers(); populateCustomerSelect(); showToast("تم التعديل"); });
+      ], (d) => { c.name = d.name.trim(); c.phone = d.phone.trim(); c.username = c.name; c.password = d.password.trim(); saveState("edit_customer"); renderCustomers(); populateCustomerSelect(); showToast("تم التعديل"); });
     };
-    window.deleteCustomer = function(id) { state.customers = state.customers.filter(c => c.id !== id); saveState("del_customer"); renderCustomers(); populateCustomerSelect(); };
+    window.deleteCustomer = function(id) { state.customers = state.customers.filter(c => c.id !== id); saveState("del_customer"); renderCustomers(); populateCustomerSelect(); showToast("تم حذف العميل"); };
     function renderCustomers() {
-      document.getElementById("custTbody").innerHTML = (state.customers || []).map(c => `<tr><td>${c.name}</td><td>${c.username}</td><td><button class="btn secondary sm" onclick="editCustomer('${c.id}')">تعديل</button> <button class="btn danger sm" onclick="deleteCustomer('${c.id}')">حذف</button></td></tr>`).join("") || `<tr><td colspan="3" style="text-align:center;color:var(--muted);">لا يوجد عملاء</td></tr>`;
+      document.getElementById("custTbody").innerHTML = (state.customers || []).map(c => `<tr><td>${escapeHtml(c.name)}</td><td>${escapeHtml(c.phone || c.username || "—")}</td><td>${escapeHtml(c.password || "")}</td><td><button class="btn secondary sm" onclick="editCustomer('${c.id}')">تعديل</button> <button class="btn danger sm" onclick="deleteCustomer('${c.id}')">حذف</button></td></tr>`).join("") || `<tr><td colspan="4" style="text-align:center;color:var(--muted);">لا يوجد عملاء — أضف عميلاً من النموذج بالأعلى</td></tr>`;
     }
 
     function ensureStaffSeed() {
@@ -839,11 +890,16 @@
     function renderStaff() {
       ensureStaffSeed();
       const tb = document.getElementById("staffTbody"); if (!tb) return;
-      tb.innerHTML = state.staff.map(s => `<tr><td>${s.name}</td><td>${s.username}</td><td>${s.password}</td><td>${s.phone || "—"}</td><td>${s.role === "admin" ? "مدير" : "بائع"}</td><td>${s.active === false ? "موقوف" : "نشط"}</td><td><button class="btn secondary sm" onclick="editStaff('${s.id}')">تعديل</button> <button class="btn warn sm" onclick="toggleStaffActive('${s.id}')">${s.active === false ? "تفعيل" : "إيقاف"}</button></td></tr>`).join("");
+      tb.innerHTML = state.staff.map(s => `<tr><td>${escapeHtml(s.name)}</td><td>${escapeHtml(s.username)}</td><td>${escapeHtml(s.password)}</td><td>${escapeHtml(s.phone || "—")}</td><td>${s.role === "admin" ? "مدير" : "بائع"}</td><td>${s.active === false ? "موقوف" : "نشط"}</td><td><button class="btn secondary sm" onclick="editStaff('${s.id}')">تعديل</button> <button class="btn warn sm" onclick="toggleStaffActive('${s.id}')">${s.active === false ? "تفعيل" : "إيقاف"}</button></td></tr>`).join("");
     }
 
     function populateCustomerSelect() {
-      document.getElementById("posCustomerSelect").innerHTML = [`<option value="نقدي (عام)">نقدي (عام)</option>`].concat((state.customers || []).map(c => `<option value="${c.name}">${c.name}</option>`)).join("");
+      const custs = state.customers || [];
+      if (!custs.length) {
+        document.getElementById("posCustomerSelect").innerHTML = `<option value="">لا يوجد عملاء مسجلون (أضف من حسابات العملاء)</option>`;
+        return;
+      }
+      document.getElementById("posCustomerSelect").innerHTML = custs.map(c => `<option value="${escapeAttr(c.name)}">${escapeHtml(c.name)}</option>`).join("");
     }
 
     document.querySelectorAll("[data-add-sec]").forEach(btn => {
@@ -869,12 +925,34 @@
     function renderClipPartInputs() {
       document.getElementById("clipPartsInputs").innerHTML = CLIP_PARTS.map((name, i) => `<div class="part-box"><div style="font-weight:600;margin-bottom:4px;">${name}</div><input type="number" step="0.01" min="0" data-part-idx="${i}" placeholder="سعر تقديري" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:7px;" /></div>`).join("");
     }
-    function startSpeech(onText) {
+    function startSpeech(onText, explicitLang) {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return showToast("المتصفح لا يدعم التسجيل الصوتي");
-      const rec = new SR(); rec.lang = "ar-LY"; rec.interimResults = false; document.getElementById("voiceStatus").textContent = "جاري الاستماع...";
-      rec.onresult = (ev) => { const txt = normalizeDigits(ev.results[0][0].transcript); document.getElementById("voiceStatus").textContent = "سُمع: " + txt; onText(txt); };
-      rec.onerror = () => { document.getElementById("voiceStatus").textContent = "تعذر التقاط الصوت"; showToast("تعذر التقاط الصوت"); };
-      rec.start();
+      const chosenLang = explicitLang || document.getElementById("voiceLangSelect")?.value || "ar-LY";
+      const fallbackLang = chosenLang.startsWith("ar") ? "en-US" : "ar-LY";
+      let triedFallback = false;
+
+      const runRec = (lang) => {
+        const rec = new SR();
+        rec.lang = lang;
+        rec.interimResults = false;
+        document.getElementById("voiceStatus").textContent = `جاري الاستماع (${lang.startsWith("ar") ? "عربي" : "إنجليزي"})...`;
+        rec.onresult = (ev) => {
+          const txt = normalizeDigits(ev.results[0][0].transcript);
+          document.getElementById("voiceStatus").textContent = "سُمع: " + txt;
+          onText(txt);
+        };
+        rec.onerror = () => {
+          if (!triedFallback) {
+            triedFallback = true;
+            runRec(fallbackLang);
+            return;
+          }
+          document.getElementById("voiceStatus").textContent = "تعذر التقاط الصوت";
+          showToast("تعذر التقاط الصوت");
+        };
+        rec.start();
+      };
+      runRec(chosenLang);
     }
     document.querySelectorAll("[data-voice-field]").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -889,18 +967,19 @@
     document.getElementById("voiceSmartBtn").addEventListener("click", () => {
       startSpeech((txt) => {
         const rules = [
-          { keys: ["الكود", "كود", "رقم القطعة"], target: "invCode", num: false },
-          { keys: ["الاسم", "اسم", "القطعة"], target: "invName", num: false },
-          { keys: ["الموديل", "موديل", "السيارة", "سيارة"], target: "invCar", num: false },
-          { keys: ["الشراء", "شراء", "سعر الشراء"], target: "invCost", num: true },
-          { keys: ["البيع", "بيع", "سعر البيع"], target: "invSell", num: true },
-          { keys: ["الكمية", "كمية", "العدد"], target: "invQty", num: true }
+          { keys: ["الكود", "كود", "رقم القطعة", "code", "part number", "sku"], target: "invCode", num: false },
+          { keys: ["الاسم", "اسم", "القطعة", "name", "item", "part"], target: "invName", num: false },
+          { keys: ["الموديل", "موديل", "السيارة", "سيارة", "car", "model", "vehicle"], target: "invCar", num: false },
+          { keys: ["الشراء", "شراء", "سعر الشراء", "cost", "buy", "purchase"], target: "invCost", num: true },
+          { keys: ["البيع", "بيع", "سعر البيع", "sell", "price", "sale"], target: "invSell", num: true },
+          { keys: ["الكمية", "كمية", "العدد", "qty", "quantity", "count"], target: "invQty", num: true }
         ];
         let matched = 0;
-        txt.split(/[,،]|\s+و\s+/).forEach(part => {
+        txt.split(/[,،;]|\s+(?:و|and)\s+/i).forEach(part => {
           const p = part.trim();
+          const pLow = p.toLowerCase();
           for (const r of rules) {
-            const k = r.keys.find(x => p.startsWith(x));
+            const k = r.keys.find(x => pLow.startsWith(x.toLowerCase()));
             if (k) {
               const val = p.slice(k.length).replace(/^[:\s-]+/, "").trim(), el = document.getElementById(r.target);
               if (el && val) {
@@ -923,7 +1002,7 @@
       const name = document.getElementById("invName").value.trim(), car = document.getElementById("invCar").value.trim(), cost = Number(document.getElementById("invCost").value || 0), sell = Number(document.getElementById("invSell").value || 0);
       const usedType = addSection === "used" ? document.getElementById("invUsedType").value : "normal", qty = usedType === "clip" ? 1 : Math.max(1, Number(document.getElementById("invQty").value || 1));
       if (addSection === "new" && code) state.items.forEach(it => { if (it.section === "new" && (it.code || "").toLowerCase() === code.toLowerCase()) it.sell = sell; });
-      state.items.unshift({ id: "itm_" + Date.now(), section: addSection, code, usedType, name, car, cost, sell, initialQty: qty, initialCostTotal: usedType === "clip" ? cost : cost * qty, qty, remainingValue: usedType === "clip" ? cost : cost * qty, parts: usedType === "clip" ? CLIP_PARTS.map((pName, idx) => ({ name: pName, price: Number(document.querySelector(`[data-part-idx="${idx}"]`)?.value || 0), sold: false })) : [] });
+      state.items.unshift({ id: "itm_" + Date.now(), section: addSection, code, usedType, name, car, cost, sell, initialQty: qty, initialCostTotal: usedType === "clip" ? cost : cost * qty, qty, remainingValue: usedType === "clip" ? cost : cost * qty, parts: usedType === "clip" ? CLIP_PARTS.map((pName, idx) => ({ name: pName, price: Number(document.querySelector(`[data-part-idx="${idx}"]`)?.value || 0), sold: false, soldPrice: null })) : [] });
       saveState("add_item"); e.target.reset(); syncAddSectionUI(); renderAll(); showToast("تم الحفظ");
     });
 
@@ -932,7 +1011,7 @@
     function renderPosSearch() {
       const q = (document.getElementById("posSearch").value || "").trim().toLowerCase(), sec = document.getElementById("posFilterSec").value;
       const list = state.items.filter(it => (it.usedType === "clip" ? it.parts.some(p => !p.sold) : it.qty > 0) && (sec === "all" || it.section === sec) && (!q || (it.name || "").toLowerCase().includes(q) || (it.code || "").toLowerCase().includes(q) || (it.car || "").toLowerCase().includes(q))).slice(0, 12);
-      document.getElementById("posSearchResults").innerHTML = list.length ? list.map(it => `<div class="search-row ${it.id === selectedPosItemId ? "selected" : ""}" onclick="selectPosItem('${it.id}')"><div><span class="badge ${it.section}">${it.section === "new" ? "جديد" : "مستعمل"}</span> <strong>${it.name}</strong> ${it.code ? `<small>[${it.code}]</small>` : ""}</div><div><span style="margin-left:10px;color:var(--muted);font-size:13px;">${it.usedType === "clip" ? "مقدمة" : "متاح: " + it.qty}</span> <strong>${fmt(it.sell)}</strong></div></div>`).join("") : `<div class="search-row"><span style="color:var(--muted);">لا توجد أصناف مطابقة</span></div>`;
+      document.getElementById("posSearchResults").innerHTML = list.length ? list.map(it => `<div class="search-row ${it.id === selectedPosItemId ? "selected" : ""}" onclick="selectPosItem('${it.id}')"><div><span class="badge ${it.section}">${it.section === "new" ? "جديد" : "مستعمل"}</span> <strong>${escapeHtml(it.name)}</strong> ${it.code ? `<small>[${escapeHtml(it.code)}]</small>` : ""}</div><div><span style="margin-left:10px;color:var(--muted);font-size:13px;">${it.usedType === "clip" ? `مقدمة (${getClipSummary(it).remainingCount}/${getClipSummary(it).totalCount})` : "متاح: " + it.qty}</span> <strong>${fmt(it.sell)}</strong></div></div>`).join("") : `<div class="search-row"><span style="color:var(--muted);">لا توجد أصناف مطابقة</span></div>`;
     }
     window.selectPosItem = function(id) {
       const it = state.items.find(x => x.id === id); if (!it) return;
@@ -940,7 +1019,7 @@
       document.getElementById("posItemCode").value = it.code || "—"; document.getElementById("posPrice").value = it.sell;
       const isClip = it.usedType === "clip"; document.getElementById("posClipModeWrap").classList.toggle("hidden", !isClip); document.getElementById("posQtyWrap").classList.toggle("hidden", isClip);
       const showParts = isClip && document.getElementById("posClipMode").value === "part"; document.getElementById("posClipPartWrap").classList.toggle("hidden", !showParts);
-      if (showParts) document.getElementById("posClipPartSelect").innerHTML = it.parts.map((p, i) => p.sold ? "" : `<option value="${i}">${p.name} (${fmt(p.price)})</option>`).join("");
+      if (showParts) document.getElementById("posClipPartSelect").innerHTML = it.parts.map((p, i) => p.sold ? "" : `<option value="${i}">${escapeHtml(p.name)} (${fmt(p.price)})</option>`).join("");
       renderPosSearch();
     };
     document.getElementById("posClipMode").addEventListener("change", () => selectedPosItemId && selectPosItem(selectedPosItemId));
@@ -971,23 +1050,30 @@
       e.preventDefault();
       const it = state.items.find(x => x.id === document.getElementById("posItemId").value); if (!it) return showToast("اختر صنفاً أولاً");
       const price = session.role === "customer" ? it.sell : Number(document.getElementById("posPrice").value || 0);
-      const customer = session.role === "customer" ? session.customerName : document.getElementById("posCustomerSelect").value, paymentMethod = document.getElementById("posPaymentMethod").value;
+      const customer = session.role === "customer" ? (session.customerName || session.user || "") : document.getElementById("posCustomerSelect").value;
+      if (!customer) return showToast("اختر عميلاً أو أضف حساب عميل أولاً");
+      const custObj = (state.customers || []).find(c => c.name === customer);
+      const customerPhone = custObj?.phone || (session.role === "customer" ? (session.phone || "") : "");
+      const paymentMethod = document.getElementById("posPaymentMethod").value;
+      const sellerName = session.role === "customer" ? (state.worker?.name || "السحيري") : (session.displayName || session.user || "");
+      const sellerPhone = session.role === "customer" ? (state.worker?.phone || "") : (session.phone || state.worker?.phone || "");
       let saleRecord;
       if (it.usedType === "clip") {
         const mode = document.getElementById("posClipMode").value;
         if (mode === "part") {
           const idx = Number(document.getElementById("posClipPartSelect").value), part = it.parts[idx]; if (!part || part.sold) return showToast("الجزء غير متاح");
           const est = it.parts.reduce((s, p) => s + Number(p.price || 0), 0), allocCost = Number((it.cost * (est > 0 ? Number(part.price || 0) / est : 1 / it.parts.length)).toFixed(2));
-          part.sold = true; it.remainingValue = Math.max(0, Number((it.remainingValue - allocCost).toFixed(2)));
-          saleRecord = { id: "INV-" + Date.now().toString().slice(-6), date: new Date().toLocaleString("ar-LY"), section: it.section, itemId: it.id, code: it.code || "—", clipMode: "part", partIdx: idx, desc: `${it.name} — ${part.name}`, qty: 1, total: price, costAllocated: allocCost, profit: price - allocCost, customer, paymentMethod, sellerName: session.displayName || session.user || "", sellerPhone: session.phone || state.worker?.phone || "", refunded: false };
+          part.sold = true; part.soldPrice = price; it.remainingValue = Math.max(0, Number((it.remainingValue - allocCost).toFixed(2)));
+          const clipSum = getClipSummary(it);
+          saleRecord = { id: "INV-" + Date.now().toString().slice(-6), date: new Date().toLocaleString("ar-LY"), section: it.section, itemId: it.id, code: it.code || "—", clipMode: "part", partIdx: idx, desc: `${it.name} — ${part.name}`, qty: 1, unitPrice: price, total: price, costAllocated: allocCost, profit: price - allocCost, customer, customerPhone, paymentMethod, sellerName, sellerPhone, clipSurplus: clipSum.surplus, clipSoldTotal: clipSum.soldTotal, clipListedTotal: clipSum.listedTotal, refunded: false };
         } else {
-          const allocCost = it.remainingValue; it.parts.forEach(p => p.sold = true); it.remainingValue = 0;
-          saleRecord = { id: "INV-" + Date.now().toString().slice(-6), date: new Date().toLocaleString("ar-LY"), section: it.section, itemId: it.id, code: it.code || "—", clipMode: "full", desc: `${it.name} (مقدمة كاملة)`, qty: 1, total: price, costAllocated: allocCost, profit: price - allocCost, customer, paymentMethod, sellerName: session.displayName || session.user || "", sellerPhone: session.phone || state.worker?.phone || "", refunded: false };
+          const allocCost = it.remainingValue; it.parts.forEach(p => { p.sold = true; p.soldPrice = Number(p.price || 0); }); it.remainingValue = 0;
+          saleRecord = { id: "INV-" + Date.now().toString().slice(-6), date: new Date().toLocaleString("ar-LY"), section: it.section, itemId: it.id, code: it.code || "—", clipMode: "full", desc: `${it.name} (البيع كاملة)`, qty: 1, unitPrice: price, total: price, costAllocated: allocCost, profit: price - allocCost, customer, customerPhone, paymentMethod, sellerName, sellerPhone, clipSurplus: 0, clipSoldTotal: price, clipListedTotal: it.parts.reduce((s, p) => s + Number(p.price || 0), 0), refunded: false };
         }
       } else {
         const qty = Math.max(1, Number(document.getElementById("posQty").value || 1)); if (qty > it.qty) return showToast("الكمية غير متوفرة");
         const allocCost = it.cost * qty; it.qty -= qty; it.remainingValue = it.cost * it.qty;
-        saleRecord = { id: "INV-" + Date.now().toString().slice(-6), date: new Date().toLocaleString("ar-LY"), section: it.section, itemId: it.id, code: it.code || "—", clipMode: "normal", desc: it.name, qty, total: price * qty, costAllocated: allocCost, profit: (price * qty) - allocCost, customer, paymentMethod, sellerName: session.displayName || session.user || "", sellerPhone: session.phone || state.worker?.phone || "", refunded: false };
+        saleRecord = { id: "INV-" + Date.now().toString().slice(-6), date: new Date().toLocaleString("ar-LY"), section: it.section, itemId: it.id, code: it.code || "—", clipMode: "normal", desc: it.name, qty, unitPrice: price, total: price * qty, costAllocated: allocCost, profit: (price * qty) - allocCost, customer, customerPhone, paymentMethod, sellerName, sellerPhone, refunded: false };
       }
       state.sales.unshift(saleRecord); saveState("sale"); selectedPosItemId = ""; document.getElementById("posItemId").value = ""; document.getElementById("posSelectedLabel").value = ""; document.getElementById("posItemCode").value = "";
       renderAll(); openInvoice(saleRecord);
@@ -997,10 +1083,10 @@
       if (s.refunded === toRefunded) return;
       const it = state.items.find(x => x.id === s.itemId);
       if (toRefunded) {
-        if (it) { if (s.clipMode === "part" && it.parts[s.partIdx]) { it.parts[s.partIdx].sold = false; it.remainingValue = Number((it.remainingValue + (s.costAllocated || 0)).toFixed(2)); } else if (s.clipMode === "full") { it.parts.forEach(p => p.sold = false); it.remainingValue = s.costAllocated || it.cost; } else { it.qty += Number(s.qty || 0); it.remainingValue = it.cost * it.qty; } }
+        if (it) { if (s.clipMode === "part" && it.parts[s.partIdx]) { it.parts[s.partIdx].sold = false; it.parts[s.partIdx].soldPrice = null; it.remainingValue = Number((it.remainingValue + (s.costAllocated || 0)).toFixed(2)); } else if (s.clipMode === "full") { it.parts.forEach(p => { p.sold = false; p.soldPrice = null; }); it.remainingValue = s.costAllocated || it.cost; } else { it.qty += Number(s.qty || 0); it.remainingValue = it.cost * it.qty; } }
         s.refunded = true; s.profit = 0;
       } else {
-        if (it) { if (s.clipMode === "part" && it.parts[s.partIdx]) { it.parts[s.partIdx].sold = true; it.remainingValue = Math.max(0, Number((it.remainingValue - (s.costAllocated || 0)).toFixed(2))); } else if (s.clipMode === "full") { it.parts.forEach(p => p.sold = true); it.remainingValue = 0; } else { it.qty = Math.max(0, it.qty - Number(s.qty || 0)); it.remainingValue = it.cost * it.qty; } }
+        if (it) { if (s.clipMode === "part" && it.parts[s.partIdx]) { it.parts[s.partIdx].sold = true; it.parts[s.partIdx].soldPrice = Number(s.total || 0); it.remainingValue = Math.max(0, Number((it.remainingValue - (s.costAllocated || 0)).toFixed(2))); } else if (s.clipMode === "full") { it.parts.forEach(p => { p.sold = true; p.soldPrice = Number(p.price || 0); }); it.remainingValue = 0; } else { it.qty = Math.max(0, it.qty - Number(s.qty || 0)); it.remainingValue = it.cost * it.qty; } }
         s.refunded = false; s.profit = Number(s.total || 0) - Number(s.costAllocated || 0);
       }
     }
@@ -1019,6 +1105,11 @@
       if (isAdmin) fields.push({ name: "costAllocated", label: "التكلفة المحتسبة", type: "number", value: s.costAllocated || 0 });
       openEditModal(`تعديل الفاتورة ${s.id}`, fields, (d) => {
         s.desc = d.desc.trim(); s.customer = d.customer.trim(); s.paymentMethod = d.paymentMethod; s.qty = Math.max(1, Number(d.qty || 1)); s.total = Number(d.total || 0);
+        s.unitPrice = s.qty ? Number((s.total / s.qty).toFixed(2)) : s.total;
+        if (s.clipMode === "part") {
+          const it = state.items.find(x => x.id === s.itemId);
+          if (it && it.parts[s.partIdx] && !s.refunded) it.parts[s.partIdx].soldPrice = s.total;
+        }
         if (isAdmin) s.costAllocated = Number(d.costAllocated || 0);
         applySaleStatusChange(s, d.status === "refunded"); if (!s.refunded) s.profit = s.total - Number(s.costAllocated || 0);
         saveState("edit_sale"); renderAll(); showToast("تم حفظ تعديل الفاتورة");
@@ -1073,7 +1164,56 @@
       ctx.fillStyle = "#0f172a";
       for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) { const finder = (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7); const bit = finder ? ((r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4)) ? 1 : 0) : (((hash >>> ((r * size + c) % 31)) ^ (r * 7 + c * 13)) & 1); if (bit) ctx.fillRect(c * cell, r * cell, cell - 0.5, cell - 0.5); }
     }
-    function openInvoice(s) { document.getElementById("modalTitle").textContent = "فاتورة — السحيري لقطع الغيار"; const sellerTxt = s.sellerName ? ` | البائع: ${s.sellerName}${s.sellerPhone ? " (" + s.sellerPhone + ")" : ""}` : ""; document.getElementById("invMeta").textContent = `رقم: ${s.id} | ${s.date} | العميل: ${s.customer} | الدفع: ${s.paymentMethod}${sellerTxt}`; document.getElementById("invBody").innerHTML = `<p><strong>القسم:</strong> ${s.section === "new" ? "قطع جديدة" : "استعمال أوروبي"}</p><p><strong>الكود:</strong> ${s.code || "—"}</p><p><strong>البيان:</strong> ${s.desc}</p><p><strong>الكمية:</strong> ${s.qty}</p><p><strong>الإجمالي:</strong> ${fmt(s.total)}</p><p><strong>الحالة:</strong> ${s.refunded ? "مسترجعة" : "مكتملة"}</p>`; drawSimpleQR(document.getElementById("qrCanvas"), `${s.id}|${s.total}|${s.paymentMethod}`); document.getElementById("invoiceModal").classList.remove("hidden"); }
+    function openInvoice(s) {
+      const qty = Math.max(1, Number(s.qty || 1));
+      const unitPrice = Number(s.unitPrice ?? (Number(s.total || 0) / qty));
+      const custObj = (state.customers || []).find(c => c.name === s.customer);
+      const customerPhone = s.customerPhone || custObj?.phone || "—";
+      const sellerName = s.sellerName || state.worker?.name || "—";
+      const sellerPhone = s.sellerPhone || state.worker?.phone || "—";
+      const it = state.items.find(x => x.id === s.itemId);
+      const clipSum = it?.usedType === "clip" ? getClipSummary(it) : null;
+      const surplus = clipSum?.surplus ? clipSum.surplus : Number(s.clipSurplus || 0);
+      const surplusHtml = surplus > 0 ? `<div class="invoice-total-box" style="margin-top:8px;background:#ecfdf5;border-color:#10b981;color:#065f46;"><span>إجمالي بيع المقدمة مع الزائد</span><span>${fmt(clipSum ? clipSum.soldTotal : s.total)} (الزائد: ${fmt(surplus)})</span></div>` : "";
+      document.getElementById("modalTitle").textContent = "فاتورة ضريبية / بيع — السحيري لقطع الغيار";
+      document.getElementById("invMeta").textContent = `رقم الفاتورة: ${s.id} | التاريخ: ${s.date}`;
+      document.getElementById("invBody").innerHTML = `
+        <div class="invoice-grid">
+          <div><strong>العميل:</strong> ${escapeHtml(s.customer || "—")}</div>
+          <div><strong>هاتف العميل:</strong> ${escapeHtml(customerPhone)}</div>
+          <div><strong>البائع / العامل:</strong> ${escapeHtml(sellerName)}</div>
+          <div><strong>هاتف البائع:</strong> ${escapeHtml(sellerPhone || "—")}</div>
+          <div><strong>طريقة الدفع:</strong> ${escapeHtml(s.paymentMethod || "نقدي")}</div>
+          <div><strong>الحالة:</strong> ${s.refunded ? "مسترجعة" : "مكتملة"}</div>
+        </div>
+        <table class="invoice-table">
+          <thead>
+            <tr><th>القسم</th><th>الكود</th><th>البيان</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>${s.section === "new" ? "قطع جديدة" : "استعمال أوروبي"}</td>
+              <td>${escapeHtml(s.code || "—")}</td>
+              <td>${escapeHtml(s.desc || "")}</td>
+              <td>${qty}</td>
+              <td>${fmt(unitPrice)}</td>
+              <td>${fmt(s.total)}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="invoice-total-box">
+          <span>الإجمالي المستحق</span>
+          <span>${fmt(s.total)}</span>
+        </div>
+        ${surplusHtml}
+        <div class="invoice-footer">
+          <span>شكراً لتعاملكم مع السحيري لقطع الغيار</span>
+          <span>المرجع: ${escapeHtml(s.id)}</span>
+        </div>
+      `;
+      drawSimpleQR(document.getElementById("qrCanvas"), `${s.id}|${s.total}|${s.paymentMethod}`);
+      document.getElementById("invoiceModal").classList.remove("hidden");
+    }
     window.openItemQR = function(itemId) { const it = state.items.find(x => x.id === itemId); if (!it) return; document.getElementById("modalTitle").textContent = "ملصق QR للصنف"; document.getElementById("invMeta").textContent = `${it.name} ${it.code ? "| كود: " + it.code : ""}`; document.getElementById("invBody").innerHTML = `<p><strong>القسم:</strong> ${it.section === "new" ? "قطع جديدة" : "استعمال أوروبي"}</p><p><strong>سعر البيع:</strong> ${fmt(it.sell)}</p><p><strong>الكود المربوط:</strong> ITEM:${it.id}</p>`; drawSimpleQR(document.getElementById("qrCanvas"), `ITEM:${it.id}`); document.getElementById("invoiceModal").classList.remove("hidden"); };
     document.getElementById("closeModalBtn").addEventListener("click", () => document.getElementById("invoiceModal").classList.add("hidden"));
     document.getElementById("syncNowBtn").addEventListener("click", syncToFirestore);
@@ -1103,38 +1243,53 @@
     function renderSalesReport() {
       const q = (document.getElementById("srSearch")?.value || "").trim().toLowerCase(), sec = document.getElementById("srSec")?.value || "all", st = document.getElementById("srStatus")?.value || "all", isAdmin = session?.role === "admin";
       const rows = state.sales.filter(s => (sec === "all" || s.section === sec) && (st === "all" || (st === "active" ? !s.refunded : s.refunded)) && (!q || (s.id || "").toLowerCase().includes(q) || (s.desc || "").toLowerCase().includes(q) || (s.customer || "").toLowerCase().includes(q) || (s.code || "").toLowerCase().includes(q)));
-      document.getElementById("salesReportTbody").innerHTML = rows.map(s => `<tr><td>${s.id}</td><td>${s.date}</td><td>${s.section === "new" ? "جديد" : "أوروبي"}</td><td>${s.code || "—"}</td><td>${s.desc}</td><td>${s.customer}</td><td>${s.paymentMethod}</td><td>${s.qty}</td><td>${fmt(s.total)}</td>${isAdmin ? `<td>${fmt(s.profit)}</td>` : `<td class="admin-only hidden"></td>`}<td>${s.refunded ? "مسترجعة" : "مكتملة"}</td></tr>`).join("") || `<tr><td colspan="11" style="text-align:center;color:var(--muted);">لا توجد مبيعات مطابقة</td></tr>`;
+      document.getElementById("salesReportTbody").innerHTML = rows.map(s => `<tr><td>${s.id}</td><td>${s.date}</td><td>${s.section === "new" ? "جديد" : "أوروبي"}</td><td>${s.code || "—"}</td><td>${escapeHtml(s.desc)}</td><td>${escapeHtml(s.customer)}</td><td>${escapeHtml(s.paymentMethod)}</td><td>${s.qty}</td><td>${fmt(s.total)}</td>${isAdmin ? `<td>${fmt(s.profit)}</td>` : `<td class="admin-only hidden"></td>`}<td>${s.refunded ? "مسترجعة" : "مكتملة"}</td></tr>`).join("") || `<tr><td colspan="11" style="text-align:center;color:var(--muted);">لا توجد مبيعات مطابقة</td></tr>`;
     }
 
     function renderInventoryTable() {
       const q = (document.getElementById("invSearch").value || "").trim().toLowerCase(), sec = document.getElementById("invFilterSec").value;
       const rows = state.items.filter(it => (sec === "all" || it.section === sec) && (!q || (it.name || "").toLowerCase().includes(q) || (it.code || "").toLowerCase().includes(q) || (it.car || "").toLowerCase().includes(q)));
-      document.getElementById("invTbody").innerHTML = rows.map(it => { const isClip = it.usedType === "clip", availTxt = isClip ? `مقدمة (${it.parts.filter(p => !p.sold).length}/11)` : it.qty, batchCost = it.initialCostTotal ?? (isClip ? it.cost : it.cost * it.qty), sellVal = isClip ? it.parts.filter(p => !p.sold).reduce((s, p) => s + Number(p.price || 0), 0) : it.sell * it.qty; return `<tr><td>${it.section === "new" ? "جديد" : "أوروبي"}</td><td>${it.code || "—"}</td><td>${it.name}</td><td>${it.car || "—"}</td><td>${availTxt}</td><td>${fmt(it.cost)}</td><td>${fmt(batchCost)}</td><td>${fmt(it.sell)}</td><td>${fmt(sellVal)}</td><td><button class="btn secondary sm" onclick="editItem('${it.id}')">تعديل</button> <button class="btn secondary sm" onclick="openItemQR('${it.id}')">QR</button> <button class="btn danger sm" onclick="deleteItem('${it.id}')">حذف</button></td></tr>`; }).join("") || `<tr><td colspan="10" style="text-align:center;color:var(--muted);">لا توجد أصناف</td></tr>`;
+      document.getElementById("invTbody").innerHTML = rows.map(it => {
+        const isClip = it.usedType === "clip";
+        const clipSum = isClip ? getClipSummary(it) : null;
+        const availTxt = isClip ? `مقدمة (${clipSum.remainingCount}/${clipSum.totalCount})` : it.qty;
+        const batchCost = it.initialCostTotal ?? (isClip ? it.cost : it.cost * it.qty);
+        const sellVal = isClip
+          ? (clipSum.allSold
+              ? `${fmt(clipSum.soldTotal)}${clipSum.surplus > 0 ? ` (الزائد: ${fmt(clipSum.surplus)})` : ""}`
+              : fmt(it.parts.filter(p => !p.sold).reduce((s, p) => s + Number(p.price || 0), 0)))
+          : fmt(it.sell * it.qty);
+        return `<tr><td>${it.section === "new" ? "جديد" : "أوروبي"}</td><td>${escapeHtml(it.code || "—")}</td><td>${escapeHtml(it.name)}</td><td>${escapeHtml(it.car || "—")}</td><td>${availTxt}</td><td>${fmt(it.cost)}</td><td>${fmt(batchCost)}</td><td>${fmt(it.sell)}</td><td>${sellVal}</td><td><button class="btn secondary sm" onclick="editItem('${it.id}')">تعديل</button> <button class="btn secondary sm" onclick="openItemQR('${it.id}')">QR</button> <button class="btn danger sm" onclick="deleteItem('${it.id}')">حذف</button></td></tr>`;
+      }).join("") || `<tr><td colspan="10" style="text-align:center;color:var(--muted);">لا توجد أصناف</td></tr>`;
     }
     window.deleteItem = function(id) { state.items = state.items.filter(x => x.id !== id); saveState("delete_item"); renderAll(); };
 
     function renderSalesTable() {
       const isAdmin = session?.role === "admin";
-      document.getElementById("salesTbody").innerHTML = state.sales.map(s => `<tr><td>${s.id}</td><td>${s.date}</td><td>${s.section === "new" ? "جديد" : "أوروبي"}</td><td>${s.desc}</td><td>${s.customer}</td><td>${s.paymentMethod}</td><td>${s.qty}</td><td>${fmt(s.total)}</td>${isAdmin ? `<td>${fmt(s.profit)}</td>` : `<td class="admin-only hidden"></td>`}<td>${s.refunded ? "مسترجعة" : "مكتملة"}</td><td><button class="btn warn sm" onclick="toggleSaleStatus('${s.id}')">${s.refunded ? "ردها مبيوعة" : "ردها استرجاع"}</button> <button class="btn secondary sm" onclick="editSale('${s.id}')">تعديل</button> <button class="btn secondary sm" onclick='openInvoice(${JSON.stringify(s)})'>فاتورة</button> <button class="btn danger sm" onclick="deleteSale('${s.id}')">حذف</button></td></tr>`).join("") || `<tr><td colspan="11" style="text-align:center;color:var(--muted);">لا توجد فواتير</td></tr>`;
+      document.getElementById("salesTbody").innerHTML = state.sales.map(s => `<tr><td>${s.id}</td><td>${s.date}</td><td>${s.section === "new" ? "جديد" : "أوروبي"}</td><td>${escapeHtml(s.desc)}</td><td>${escapeHtml(s.customer)}</td><td>${escapeHtml(s.paymentMethod)}</td><td>${s.qty}</td><td>${fmt(s.total)}</td>${isAdmin ? `<td>${fmt(s.profit)}</td>` : `<td class="admin-only hidden"></td>`}<td>${s.refunded ? "مسترجعة" : "مكتملة"}</td><td><button class="btn warn sm" onclick="toggleSaleStatus('${s.id}')">${s.refunded ? "ردها مبيوعة" : "ردها استرجاع"}</button> <button class="btn secondary sm" onclick="editSale('${s.id}')">تعديل</button> <button class="btn secondary sm" onclick="openInvoiceById('${s.id}')">فاتورة</button> <button class="btn danger sm" onclick="deleteSale('${s.id}')">حذف</button></td></tr>`).join("") || `<tr><td colspan="11" style="text-align:center;color:var(--muted);">لا توجد فواتير</td></tr>`;
     }
+    window.openInvoiceById = function(saleId) {
+      const s = state.sales.find(x => x.id === saleId);
+      if (s) openInvoice(s);
+    };
 
     function renderExpenses() {
       const isAdmin = session?.role === "admin";
-      document.getElementById("expTbody").innerHTML = state.expenses.map(e => `<tr><td>${e.date}</td><td>${e.type === "worker_advance" ? "سحب عامل" : "مصروف محل"}</td><td>${e.worker || "—"}</td><td>${fmt(e.amount)}</td><td>${e.note || "—"}</td>${isAdmin ? `<td><button class="btn secondary sm" onclick="editExpense('${e.id}')">تعديل</button> <button class="btn danger sm" onclick="deleteExpense('${e.id}')">حذف</button></td>` : `<td class="admin-only hidden"></td>`}</tr>`).join("") || `<tr><td colspan="6" style="text-align:center;color:var(--muted);">لا توجد مصروفات</td></tr>`;
+      document.getElementById("expTbody").innerHTML = state.expenses.map(e => `<tr><td>${e.date}</td><td>${e.type === "worker_advance" ? "سحب عامل" : "مصروف محل"}</td><td>${escapeHtml(e.worker || "—")}</td><td>${fmt(e.amount)}</td><td>${escapeHtml(e.note || "—")}</td>${isAdmin ? `<td><button class="btn secondary sm" onclick="editExpense('${e.id}')">تعديل</button> <button class="btn danger sm" onclick="deleteExpense('${e.id}')">حذف</button></td>` : `<td class="admin-only hidden"></td>`}</tr>`).join("") || `<tr><td colspan="6" style="text-align:center;color:var(--muted);">لا توجد مصروفات</td></tr>`;
     }
 
     function renderPayroll() {
       document.getElementById("workerName").value = state.worker.name || ""; if (document.getElementById("workerPhone")) document.getElementById("workerPhone").value = state.worker.phone || ""; document.getElementById("workerBaseSalary").value = state.worker.baseSalary || 0; document.getElementById("monthlyRent").value = state.worker.monthlyRent || 0;
       const adv = state.expenses.filter(e => e.type === "worker_advance"), deductions = adv.reduce((a, b) => a + b.amount, 0), netSalary = (state.worker.baseSalary || 0) - deductions, rent = state.worker.monthlyRent || 0, totalClose = Math.max(0, netSalary) + rent;
       document.getElementById("payrollKpis").innerHTML = `<div class="kpi"><small>الراتب الأساسي</small><strong>${fmt(state.worker.baseSalary)}</strong></div><div class="kpi"><small>خصومات ومسحوبات العامل</small><strong>${fmt(deductions)}</strong></div><div class="kpi"><small>صافي المرتب (قد يكون سالباً)</small><strong class="${netSalary < 0 ? "neg" : "pos"}">${fmt(netSalary)}</strong></div><div class="kpi"><small>إيجار المبنى الشهري</small><strong>${fmt(rent)}</strong></div><div class="kpi"><small>إجمالي التقفيل المتوقع</small><strong>${fmt(totalClose)}</strong></div>`;
-      document.getElementById("payrollTbody").innerHTML = adv.map(a => `<tr><td>${a.date}</td><td>${a.note || "سحب عامل"}</td><td>${fmt(a.amount)}</td></tr>`).join("") || `<tr><td colspan="3" style="text-align:center;color:var(--muted);">لا توجد خصومات</td></tr>`;
+      document.getElementById("payrollTbody").innerHTML = adv.map(a => `<tr><td>${a.date}</td><td>${escapeHtml(a.note || "سحب عامل")}</td><td>${fmt(a.amount)}</td></tr>`).join("") || `<tr><td colspan="3" style="text-align:center;color:var(--muted);">لا توجد خصومات</td></tr>`;
       document.getElementById("closingsTbody").innerHTML = (state.closings || []).map(c => `<tr><td>${c.month}</td><td>${c.date}</td><td>${fmt(c.baseSalary)}</td><td>${fmt(c.deductions)}</td><td style="color:${c.netSalary < 0 ? "var(--danger)" : "inherit"};font-weight:700;">${fmt(c.netSalary)}</td><td>${fmt(c.rent)}</td><td>${fmt(c.totalCapitalDeduction)}</td><td><button class="btn secondary sm" onclick="editClosing('${c.id}')">تعديل</button> <button class="btn danger sm" onclick="deleteClosing('${c.id}')">حذف</button></td></tr>`).join("") || `<tr><td colspan="8" style="text-align:center;color:var(--muted);">لم يتم تقفيل أي شهر بعد</td></tr>`;
     }
 
     function renderCapital() {
       const capIn = state.capital.filter(c => c.dir === "in").reduce((a, b) => a + b.amount, 0), capOut = state.capital.filter(c => c.dir === "out").reduce((a, b) => a + b.amount, 0), net = capIn - capOut;
       document.getElementById("capKpis").innerHTML = `<div class="kpi"><small>إجمالي الدخول</small><strong>${fmt(capIn)}</strong></div><div class="kpi"><small>إجمالي الخروج</small><strong>${fmt(capOut)}</strong></div><div class="kpi"><small>صافي رأس المال</small><strong class="${net < 0 ? "neg" : "pos"}">${fmt(net)}</strong></div>`;
-      document.getElementById("capTbody").innerHTML = state.capital.map(c => `<tr><td>${c.date}</td><td>${c.dir === "in" ? "دخول" : "خروج"}</td><td>${c.person}</td><td>${fmt(c.amount)}</td><td>${c.note || "—"}</td><td><button class="btn secondary sm" onclick="editCapital('${c.id}')">تعديل</button> <button class="btn danger sm" onclick="deleteCapital('${c.id}')">حذف</button></td></tr>`).join("") || `<tr><td colspan="6" style="text-align:center;color:var(--muted);">لا توجد حركات</td></tr>`;
+      document.getElementById("capTbody").innerHTML = state.capital.map(c => `<tr><td>${c.date}</td><td>${c.dir === "in" ? "دخول" : "خروج"}</td><td>${escapeHtml(c.person)}</td><td>${fmt(c.amount)}</td><td>${escapeHtml(c.note || "—")}</td><td><button class="btn secondary sm" onclick="editCapital('${c.id}')">تعديل</button> <button class="btn danger sm" onclick="deleteCapital('${c.id}')">حذف</button></td></tr>`).join("") || `<tr><td colspan="6" style="text-align:center;color:var(--muted);">لا توجد حركات</td></tr>`;
     }
 
     function updateNetStatus() {
