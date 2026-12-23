@@ -1634,11 +1634,16 @@
           }
         } else {
           it.qty = nextQty;
+          const prevInit = Number(it.initialQty ?? prevQty);
           if (nextQty > prevQty) {
-            it.initialQty = Number(it.initialQty || prevQty) + (nextQty - prevQty);
-            it.initialCostTotal = Number(it.initialCostTotal || (it.cost * prevQty)) + (nextQty - prevQty) * it.cost;
+            it.initialQty = prevInit + (nextQty - prevQty);
+          } else if (nextQty < prevQty) {
+            it.initialQty = Math.max(nextQty, prevInit - (prevQty - nextQty));
+          } else if (it.initialQty == null) {
+            it.initialQty = nextQty;
           }
-          it.remainingValue = it.cost * it.qty;
+          it.initialCostTotal = Number(it.cost || 0) * Number(it.initialQty || 0);
+          it.remainingValue = Number(it.cost || 0) * it.qty;
         }
         if (it.section === "new" && it.code) state.items.forEach(x => { if (x.section === "new" && (x.code || "").toLowerCase() === it.code.toLowerCase()) x.sell = it.sell; });
         saveState("edit_item"); renderAll(); showToast("تم تعديل الصنف وتصنيفه");
@@ -1797,7 +1802,7 @@
       const validSales = state.sales.filter(s => !s.refunded), salesTotal = validSales.reduce((a, b) => a + b.total, 0), soldCostTotal = validSales.reduce((a, b) => a + (b.costAllocated || 0), 0), profitTotal = validSales.reduce((a, b) => a + (b.profit || 0), 0), refundedTotal = state.sales.filter(s => s.refunded).reduce((a, b) => a + b.total, 0);
       const expTotal = state.expenses.reduce((a, b) => a + b.amount, 0), capIn = state.capital.filter(c => c.dir === "in").reduce((a, b) => a + b.amount, 0), capOut = state.capital.filter(c => c.dir === "out").reduce((a, b) => a + b.amount, 0), netCapital = capIn - capOut;
       const invCostNow = state.items.reduce((a, b) => a + (b.usedType === "clip" ? Number(b.remainingValue || 0) : Number(b.cost || 0) * Number(b.qty || 0)), 0);
-      const invPurchaseHistory = state.items.reduce((a, b) => a + (b.initialCostTotal ?? (b.usedType === "clip" ? Number(b.cost || 0) : Number(b.cost || 0) * Number(b.qty || 0))), 0);
+      const invPurchaseHistory = state.items.reduce((a, b) => a + (b.usedType === "clip" ? Number(b.cost || 0) : Number(b.cost || 0) * Number(b.initialQty ?? b.qty ?? 0)), 0);
       const invSellNow = state.items.reduce((a, b) => a + computeItemSellNow(b), 0);
       const invSellHistory = state.items.reduce((a, b) => a + computeItemSellAll(b), 0);
       const totalPurchaseWithSold = invPurchaseHistory;
