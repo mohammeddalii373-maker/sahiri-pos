@@ -78,6 +78,13 @@
     .seg-btn { padding: 9px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; font-weight: 700; }
     .seg-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
+
+    /* تعديلات البيع السريع: تثبيت نافذة البيع في الأعلى وجعل نافذة القطع تطلع وتنزل */
+    #page-pos .pos-sticky-wrap { position: sticky; top: 12px; z-index: 30; }
+    #page-pos .search-results { max-height: 360px; overflow-y: auto; }
+    .pill-open { background: #fef3c7; color: #92400e; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .pill-closed { background: #dcfce7; color: #166534; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+
     .search-results { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 14px; background: var(--surface-2); }
     .search-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid #e2e8f0; cursor: pointer; }
     .search-row:last-child { border-bottom: 0; }
@@ -175,6 +182,8 @@
       <button class="nav-btn staff-only" data-page="expenses">المصروفات والمسحوبات</button>
       <button class="nav-btn admin-only" data-page="payroll">مرتب العامل وإيجار المبنى</button>
       <button class="nav-btn admin-only" data-page="capital">رأس المال</button>
+      <button class="nav-btn admin-only" data-page="bank">الحساب المصرفي</button>
+      <button class="nav-btn admin-only" data-page="handover">استلام من العامل</button>
       <button class="nav-btn admin-only" data-page="audit">سجل حركة المنظومة</button>
       <button class="nav-btn admin-only" data-page="settings">الإعدادات والمزامنة</button>
       <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px;">
@@ -200,7 +209,7 @@
       <section id="page-pos" class="page active">
         <div class="grid-kpis staff-only" id="posKpis"></div>
         <div id="posLowStockAlert" class="alert-warn hidden staff-only" role="status"></div>
-        <div class="card">
+        <div class="card pos-sticky-wrap">
           <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px;">
             <h2 style="margin:0;">بحث وبيع (جديد ومستعمل)</h2>
             <button class="btn accent" id="openQrScanBtn" type="button">بيع بالـ QR (كاميرا / كود)</button>
@@ -446,6 +455,15 @@
               <label>القسم</label>
               <select id="invFilterSec"><option value="all">الكل</option><option value="new">قطع جديدة</option><option value="used">استعمال أوروبي</option></select>
             </div>
+            <div class="field">
+              <label>حالة المخزون</label>
+              <select id="invFilterStock">
+                <option value="all">الكل</option>
+                <option value="in_stock">متوفر فقط</option>
+                <option value="low">منخفض (≤ 2)</option>
+                <option value="sold_out">منتهي / مباع بالكامل</option>
+              </select>
+            </div>
           </div>
           <div class="table-wrap">
             <table>
@@ -587,6 +605,79 @@
           </form>
         </div>
         <div class="card"><h3>سجل رأس المال</h3><div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>الاتجاه</th><th>الشخص</th><th>المبلغ</th><th>ملاحظة</th><th>إجراءات</th></tr></thead><tbody id="capTbody"></tbody></table></div></div>
+      </section>
+
+      <!-- الحساب المصرفي -->
+      <section id="page-bank" class="page admin-only">
+        <div class="grid-kpis" id="bankKpis"></div>
+        <div class="card">
+          <h2>بيانات الحساب المصرفي</h2>
+          <form id="bankProfileForm" class="form-grid">
+            <div class="field"><label>اسم المصرف</label><input id="bankName" placeholder="مثال: مصرف الجمهورية / التجاري الوطني" /></div>
+            <div class="field"><label>رقم الحساب / IBAN</label><input id="bankAccount" placeholder="LY..." /></div>
+            <div class="field"><label>بيانات الدخول / المستخدم</label><input id="bankLoginUser" placeholder="اسم الدخول أو ملاحظة" /></div>
+            <div class="field"><label>كلمة المرور / رمز الدخول</label><input id="bankLoginPass" placeholder="••••••" /></div>
+            <div class="field"><label>الرصيد الافتتاحي</label><input id="bankOpeningBalance" type="number" step="0.01" value="0" /></div>
+            <div class="field" style="justify-content:flex-end;"><button class="btn" type="submit">حفظ بيانات الحساب</button></div>
+          </form>
+        </div>
+        <div class="card">
+          <h2>تسجيل حركة مصرفية (إيداع / خصم)</h2>
+          <form id="bankTxForm" class="form-grid">
+            <div class="field">
+              <label>نوع الحركة</label>
+              <select id="bankTxDir">
+                <option value="in">إيداع / صبيت فلوس</option>
+                <option value="out">خصم / طلعت فلوس</option>
+              </select>
+            </div>
+            <div class="field"><label>لمن طلعت / من وين جت</label><input id="bankTxParty" required placeholder="مثال: مورد / شريك / عميل" /></div>
+            <div class="field"><label>المبلغ</label><input id="bankTxAmount" type="number" step="0.01" min="0.01" required /></div>
+            <div class="field"><label>ملاحظة / مرجع</label><input id="bankTxNote" placeholder="رقم حوالة أو بيان" /></div>
+            <div class="field" style="justify-content:flex-end;"><button class="btn accent" type="submit">تسجيل الحركة</button></div>
+          </form>
+        </div>
+        <div class="card">
+          <h3>سجل حركات الحساب المصرفي</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>التاريخ</th><th>النوع</th><th>الجهة (من / لمن)</th><th>المبلغ</th><th>ملاحظة</th><th>إجراءات</th></tr></thead>
+              <tbody id="bankTxTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- استلام من العامل (تسكير العهدة المربوطة بالمبيعات) -->
+      <section id="page-handover" class="page admin-only">
+        <div class="grid-kpis" id="handoverKpis"></div>
+        <div class="card">
+          <div class="card-head">
+            <h2>استلام النقود من العامل وتسكير العهدة</h2>
+            <button class="btn accent" id="closeHandoverBtn" type="button">تسكير العهدة المفتوحة الآن</button>
+          </div>
+          <div class="form-grid" style="margin-bottom:12px;">
+            <div class="field"><label>اسم العامل / المستلم منه</label><input id="handoverWorkerName" placeholder="اسم العامل" /></div>
+            <div class="field"><label>المبلغ المستلم فعلياً (للتسكير)</label><input id="handoverReceivedInput" type="number" step="0.01" placeholder="تلقائي حسب العهدة" /></div>
+            <div class="field"><label>ملاحظة التسكير</label><input id="handoverNoteInput" placeholder="مثال: تسكير نهاية اليوم" /></div>
+          </div>
+          <h3>المبيعات الجديدة غير المسكّرة (في عهدة العامل)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>رقم الفاتورة</th><th>التاريخ</th><th>البائع</th><th>البيان</th><th>الدفع</th><th>المبلغ</th><th>الحالة</th></tr></thead>
+              <tbody id="handoverOpenTbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <h3>سجل التسكير السابق</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>رقم التسكير</th><th>التاريخ</th><th>العامل</th><th>عدد الفواتير</th><th>المطلوب</th><th>المستلم</th><th>الفرق</th><th>ملاحظة</th></tr></thead>
+              <tbody id="handoverHistoryTbody"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       <!-- سجل التدقيق -->
@@ -844,6 +935,8 @@
         customers: [],
         sync: { projectId: "", docId: "main_state", auto: true },
         worker: { name: "العامل الرئيسي", phone: "", baseSalary: 0, monthlyRent: 0 },
+        bank: { name: "", account: "", loginUser: "", loginPass: "", openingBalance: 0, transactions: [] },
+        handovers: [],
         closings: [],
         items: buildSeedItems(), sales: [], expenses: [], capital: [], auditLog: [], queue: []
       };
@@ -864,6 +957,8 @@
         const parsed = { ...defaultState(), ...JSON.parse(rawStored || "{}") };
         parsed.sync = { ...defaultState().sync, ...(parsed.sync || {}), auto: parsed.sync?.auto !== false };
         parsed.worker = { ...defaultState().worker, ...(parsed.worker || {}) };
+        parsed.bank = { ...defaultState().bank, ...(parsed.bank || {}), transactions: Array.isArray(parsed.bank?.transactions) ? parsed.bank.transactions : [] };
+        parsed.handovers = Array.isArray(parsed.handovers) ? parsed.handovers : [];
         if (!rawStored || !Array.isArray(parsed.items) || parsed.items.length === 0) {
           parsed.items = buildSeedItems();
         } else {
@@ -1025,7 +1120,7 @@
       renderClipPartInputs(); syncAddSectionUI(); renderAll(); pullFromFirestore();
     }
 
-    const pageTitles = { pos: "البيع السريع", "sales-report": "المبيعات", sales: "المبيعات والاسترجاع", "add-item": "إضافة القطع", warehouse: "المخزن", inventory: "الجرد التفصيلي", customers: "حسابات العملاء", staff: "إدارة المستخدمين", expenses: "المصروفات والمسحوبات", payroll: "مرتب العامل وإيجار المبنى", capital: "رأس المال", audit: "سجل حركة المنظومة", settings: "الإعدادات والمزامنة" };
+    const pageTitles = { pos: "البيع السريع", "sales-report": "المبيعات", sales: "المبيعات والاسترجاع", "add-item": "إضافة القطع", warehouse: "المخزن", inventory: "الجرد التفصيلي", customers: "حسابات العملاء", staff: "إدارة المستخدمين", expenses: "المصروفات والمسحوبات", payroll: "مرتب العامل وإيجار المبنى", capital: "رأس المال", bank: "الحساب المصرفي", handover: "استلام من العامل", audit: "سجل حركة المنظومة", settings: "الإعدادات والمزامنة" };
     document.querySelectorAll(".nav-btn[data-page]").forEach(btn => {
       btn.addEventListener("click", () => {
         const target = btn.dataset.page;
@@ -1403,14 +1498,23 @@
 
     window.editItem = function(id) {
       const it = state.items.find(x => x.id === id); if (!it) return;
-      openEditModal("تعديل صنف في الجرد", [
+      openEditModal("تعديل صنف في المخزن / الجرد", [
+        { name: "section", label: "القسم", type: "select", value: it.section || "new", options: [{ value: "new", label: "قطع جديدة" }, { value: "used", label: "استعمال أوروبي" }] },
+        { name: "usedType", label: "نوع الاستعمال (إعادة تصنيف من جديد)", type: "select", value: it.usedType || "normal", options: [{ value: "normal", label: "قطعة عادية" }, { value: "clip", label: "مقدمة (10 أجزاء)" }] },
         { name: "name", label: "الاسم", value: it.name, required: true }, { name: "code", label: "الكود", value: it.code || "" }, { name: "car", label: "السيارة", value: it.car || "" },
         { name: "qty", label: "الكمية المتاحة", type: "number", value: it.qty }, { name: "cost", label: "سعر الشراء", type: "number", value: it.cost }, { name: "sell", label: "سعر البيع", type: "number", value: it.sell }
       ], (d) => {
+        const nextSection = d.section === "used" ? "used" : "new";
+        const nextUsedType = nextSection === "used" && d.usedType === "clip" ? "clip" : "normal";
+        it.section = nextSection;
+        it.usedType = nextUsedType;
+        if (nextUsedType === "clip" && (!Array.isArray(it.parts) || it.parts.length === 0)) {
+          it.parts = CLIP_PARTS.map((pName) => ({ name: pName, price: 0, sold: false, soldPrice: null }));
+        }
         it.name = d.name.trim(); it.code = d.code.trim(); it.car = d.car.trim(); it.qty = Math.max(0, Number(d.qty || 0)); it.cost = Number(d.cost || 0); it.sell = Number(d.sell || 0);
         if (it.usedType !== "clip") it.remainingValue = it.cost * it.qty;
         if (it.section === "new" && it.code) state.items.forEach(x => { if (x.section === "new" && (x.code || "").toLowerCase() === it.code.toLowerCase()) x.sell = it.sell; });
-        saveState("edit_item"); renderAll(); showToast("تم تعديل الصنف");
+        saveState("edit_item"); renderAll(); showToast("تم تعديل الصنف وتصنيفه");
       });
     };
 
@@ -1531,7 +1635,7 @@
     });
     document.getElementById("syncNowBtn").addEventListener("click", syncToFirestore);
     document.getElementById("whSearch").addEventListener("input", renderWarehouseTable); document.getElementById("whFilterSec").addEventListener("change", renderWarehouseTable);
-    document.getElementById("invSearch").addEventListener("input", renderInventoryTable); document.getElementById("invFilterSec").addEventListener("change", renderInventoryTable);
+    document.getElementById("invSearch").addEventListener("input", renderInventoryTable); document.getElementById("invFilterSec").addEventListener("change", renderInventoryTable); document.getElementById("invFilterStock")?.addEventListener("change", renderInventoryTable);
     document.getElementById("srSearch").addEventListener("input", renderSalesReport); document.getElementById("srSec").addEventListener("change", renderSalesReport); document.getElementById("srStatus").addEventListener("change", renderSalesReport);
     ["srPeriod", "srDay", "srMonth"].forEach(id => document.getElementById(id).addEventListener("change", renderSalesReport));
     document.getElementById("customerStatementSelect").addEventListener("change", renderCustomerStatement);
@@ -1542,7 +1646,9 @@
       const validSales = state.sales.filter(s => !s.refunded), salesTotal = validSales.reduce((a, b) => a + b.total, 0), soldCostTotal = validSales.reduce((a, b) => a + (b.costAllocated || 0), 0), profitTotal = validSales.reduce((a, b) => a + (b.profit || 0), 0), refundedTotal = state.sales.filter(s => s.refunded).reduce((a, b) => a + b.total, 0);
       const expTotal = state.expenses.reduce((a, b) => a + b.amount, 0), capIn = state.capital.filter(c => c.dir === "in").reduce((a, b) => a + b.amount, 0), capOut = state.capital.filter(c => c.dir === "out").reduce((a, b) => a + b.amount, 0), netCapital = capIn - capOut;
       const invCostNow = state.items.reduce((a, b) => a + (b.usedType === "clip" ? b.remainingValue : b.cost * b.qty), 0), invPurchaseHistory = state.items.reduce((a, b) => a + (b.initialCostTotal ?? (b.usedType === "clip" ? b.cost : b.cost * b.qty)), 0), invSellNow = state.items.reduce((a, b) => b.usedType === "clip" ? a + b.parts.filter(p => !p.sold).reduce((s, p) => s + Number(p.price || 0), 0) : a + (b.sell * b.qty), 0);
-      return { validSalesCount: validSales.length, salesTotal, refundedTotal, soldCostTotal, profitTotal, expTotal, netCapital, invCostNow, invPurchaseHistory, invSellNow, cashOnHand: netCapital + salesTotal - expTotal };
+      const totalPurchaseWithSold = invCostNow + soldCostTotal;
+      const totalSellWithSold = invSellNow + salesTotal;
+      return { validSalesCount: validSales.length, salesTotal, refundedTotal, soldCostTotal, profitTotal, expTotal, netCapital, invCostNow, invPurchaseHistory, invSellNow, totalPurchaseWithSold, totalSellWithSold, cashOnHand: netCapital + salesTotal - expTotal };
     }
 
     function getLowStockItems() {
@@ -1562,7 +1668,7 @@
     }
 
     function renderAll() {
-      populateCustomerSelect(); renderCustomers(); renderStaff(); renderPosSearch(); renderWarehouseTable(); renderInventoryTable(); renderSalesReport(); renderSalesTable(); renderExpenses(); renderPayroll(); renderCapital(); renderKpis(); renderAuditLog(); renderLowStockAlert();
+      populateCustomerSelect(); renderCustomers(); renderStaff(); renderPosSearch(); renderWarehouseTable(); renderInventoryTable(); renderSalesReport(); renderSalesTable(); renderExpenses(); renderPayroll(); renderCapital(); renderBank(); renderHandover(); renderKpis(); renderAuditLog(); renderLowStockAlert();
       document.getElementById("fsProjectId").value = state.sync.projectId || ""; document.getElementById("fsDocId").value = state.sync.docId || "main_state"; document.getElementById("fsAutoSync").value = state.sync.auto ? "1" : "0";
       document.getElementById("adminPassInput").value = state.auth.admin; document.getElementById("sellerPassInput").value = state.auth.seller; updateQueueBadge();
     }
@@ -1574,12 +1680,17 @@
       if (whKpis) whKpis.innerHTML = `<div class="kpi"><small>عدد الأصناف في المخزن</small><strong>${state.items.length}</strong></div><div class="kpi"><small>إجمالي الوحدات المتوفرة</small><strong>${totalUnits}</strong></div><div class="kpi"><small>تكلفة المخزون (شراء)</small><strong>${fmt(f.invCostNow)}</strong></div><div class="kpi"><small>قيمة المخزون (بيع)</small><strong>${fmt(f.invSellNow)}</strong></div>`;
       document.getElementById("posKpis").innerHTML = `<div class="kpi"><small>مبيعات مكتملة</small><strong>${fmt(f.salesTotal)}</strong></div>${isAdmin ? `<div class="kpi"><small>صافي الربح</small><strong class="${f.profitTotal < 0 ? "neg" : "pos"}">${fmt(f.profitTotal)}</strong></div>` : ""}<div class="kpi"><small>إجمالي المصروفات</small><strong>${fmt(f.expTotal)}</strong></div>`;
       document.getElementById("salesReportKpis").innerHTML = `<div class="kpi"><small>إجمالي المبيعات المكتملة</small><strong class="pos">${fmt(f.salesTotal)}</strong></div><div class="kpi"><small>عدد الفواتير المكتملة</small><strong>${f.validSalesCount}</strong></div><div class="kpi"><small>إجمالي المسترجع</small><strong class="neg">${fmt(f.refundedTotal)}</strong></div>${isAdmin ? `<div class="kpi"><small>صافي الربح</small><strong class="${f.profitTotal < 0 ? "neg" : "pos"}">${fmt(f.profitTotal)}</strong></div>` : ""}`;
-      document.getElementById("invKpis").innerHTML = `<div class="kpi"><small>الفلوس المتاحة حالياً (تقديري)</small><strong class="${f.cashOnHand < 0 ? "neg" : "pos"}">${fmt(f.cashOnHand)}</strong></div><div class="kpi"><small>تكلفة المخزون الحالي (شراء)</small><strong>${fmt(f.invCostNow)}</strong></div><div class="kpi"><small>إجمالي مشتريات سابقة/حالية</small><strong>${fmt(f.invPurchaseHistory)}</strong></div><div class="kpi"><small>قيمة المخزون بسعر البيع</small><strong>${fmt(f.invSellNow)}</strong></div><div class="kpi"><small>المباع فعلياً (إيراد / شراء)</small><strong>${fmt(f.salesTotal)} / ${fmt(f.soldCostTotal)}</strong></div>`;
+      document.getElementById("invKpis").innerHTML = `<div class="kpi"><small>قيمة المخزن بالشراء (شامل المباع)</small><strong>${fmt(f.totalPurchaseWithSold)}</strong></div><div class="kpi"><small>قيمة المخزن بالبيع (شامل المباع)</small><strong>${fmt(f.totalSellWithSold)}</strong></div><div class="kpi"><small>تكلفة المخزون الحالي (شراء)</small><strong>${fmt(f.invCostNow)}</strong></div><div class="kpi"><small>قيمة المتبقي بسعر البيع</small><strong>${fmt(f.invSellNow)}</strong></div><div class="kpi"><small>المباع فعلياً (إيراد / شراء)</small><strong>${fmt(f.salesTotal)} / ${fmt(f.soldCostTotal)}</strong></div><div class="kpi"><small>صافي الربح المحقق</small><strong class="${f.profitTotal < 0 ? "neg" : "pos"}">${fmt(f.profitTotal)}</strong></div>`;
     }
 
     function renderWarehouseTable() {
       const q = (document.getElementById("whSearch")?.value || "").trim().toLowerCase(), sec = document.getElementById("whFilterSec")?.value || "all";
-      const rows = state.items.filter(it => (sec === "all" || it.section === sec) && (!q || (it.name || "").toLowerCase().includes(q) || (it.code || "").toLowerCase().includes(q) || (it.car || "").toLowerCase().includes(q)));
+      const stockFilter = document.getElementById("invFilterStock")?.value || "all";
+      const rows = state.items.filter(it => {
+        const rem = it.usedType === "clip" ? getClipSummary(it).remainingCount : Number(it.qty || 0);
+        const stockOk = stockFilter === "all" || (stockFilter === "in_stock" && rem > 0) || (stockFilter === "low" && rem <= 2) || (stockFilter === "sold_out" && rem === 0);
+        return stockOk && (sec === "all" || it.section === sec) && (!q || (it.name || "").toLowerCase().includes(q) || (it.code || "").toLowerCase().includes(q) || (it.car || "").toLowerCase().includes(q));
+      });
       const tbody = document.getElementById("whTbody");
       if (!tbody) return;
       tbody.innerHTML = rows.map(it => {
@@ -1673,6 +1784,100 @@
       const capIn = state.capital.filter(c => c.dir === "in").reduce((a, b) => a + b.amount, 0), capOut = state.capital.filter(c => c.dir === "out").reduce((a, b) => a + b.amount, 0), net = capIn - capOut;
       document.getElementById("capKpis").innerHTML = `<div class="kpi"><small>إجمالي الدخول</small><strong>${fmt(capIn)}</strong></div><div class="kpi"><small>إجمالي الخروج</small><strong>${fmt(capOut)}</strong></div><div class="kpi"><small>صافي رأس المال</small><strong class="${net < 0 ? "neg" : "pos"}">${fmt(net)}</strong></div>`;
       document.getElementById("capTbody").innerHTML = state.capital.map(c => `<tr><td>${c.date}</td><td>${c.dir === "in" ? "دخول" : "خروج"}</td><td>${escapeHtml(c.person)}</td><td>${fmt(c.amount)}</td><td>${escapeHtml(c.note || "—")}</td><td><button class="btn secondary sm" onclick="editCapital('${c.id}')">تعديل</button> <button class="btn danger sm" onclick="deleteCapital('${c.id}')">حذف</button></td></tr>`).join("") || `<tr><td colspan="6" style="text-align:center;color:var(--muted);">لا توجد حركات</td></tr>`;
+    }
+
+
+    // --- الحساب المصرفي ---
+    document.getElementById("bankProfileForm")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      state.bank.name = document.getElementById("bankName").value.trim();
+      state.bank.account = document.getElementById("bankAccount").value.trim();
+      state.bank.loginUser = document.getElementById("bankLoginUser").value.trim();
+      state.bank.loginPass = document.getElementById("bankLoginPass").value.trim();
+      state.bank.openingBalance = Number(document.getElementById("bankOpeningBalance").value || 0);
+      saveState("bank_profile"); renderBank(); showToast("تم حفظ بيانات الحساب المصرفي");
+    });
+    document.getElementById("bankTxForm")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!Array.isArray(state.bank.transactions)) state.bank.transactions = [];
+      state.bank.transactions.unshift({
+        id: "BNK-" + Date.now(),
+        createdAt: Date.now(),
+        date: new Date().toLocaleString("ar-LY"),
+        dir: document.getElementById("bankTxDir").value,
+        party: document.getElementById("bankTxParty").value.trim(),
+        amount: Number(document.getElementById("bankTxAmount").value || 0),
+        note: document.getElementById("bankTxNote").value.trim()
+      });
+      saveState("bank_tx"); e.target.reset(); renderBank(); showToast("تم تسجيل الحركة المصرفية");
+    });
+    window.deleteBankTx = function(id) {
+      state.bank.transactions = (state.bank.transactions || []).filter(t => t.id !== id);
+      saveState("del_bank_tx"); renderBank();
+    };
+    function renderBank() {
+      const b = state.bank || { openingBalance: 0, transactions: [] };
+      const txs = Array.isArray(b.transactions) ? b.transactions : [];
+      const inSum = txs.filter(t => t.dir === "in").reduce((a, t) => a + Number(t.amount || 0), 0);
+      const outSum = txs.filter(t => t.dir === "out").reduce((a, t) => a + Number(t.amount || 0), 0);
+      const balance = Number(b.openingBalance || 0) + inSum - outSum;
+      const kpis = document.getElementById("bankKpis");
+      if (kpis) kpis.innerHTML = `<div class="kpi"><small>الرصيد الافتتاحي</small><strong>${fmt(b.openingBalance)}</strong></div><div class="kpi"><small>إجمالي الإيداع (صبيت)</small><strong class="pos">${fmt(inSum)}</strong></div><div class="kpi"><small>إجمالي الخصم (طلعت)</small><strong class="neg">${fmt(outSum)}</strong></div><div class="kpi"><small>الرصيد الحالي</small><strong class="${balance < 0 ? "neg" : "pos"}">${fmt(balance)}</strong></div>`;
+      if (document.getElementById("bankName")) {
+        document.getElementById("bankName").value = b.name || "";
+        document.getElementById("bankAccount").value = b.account || "";
+        document.getElementById("bankLoginUser").value = b.loginUser || "";
+        document.getElementById("bankLoginPass").value = b.loginPass || "";
+        document.getElementById("bankOpeningBalance").value = b.openingBalance || 0;
+      }
+      const tb = document.getElementById("bankTxTbody");
+      if (tb) tb.innerHTML = txs.map(t => `<tr><td>${escapeHtml(t.date)}</td><td>${t.dir === "in" ? "إيداع (صبيت)" : "خصم (طلعت)"}</td><td>${escapeHtml(t.party || "—")}</td><td>${fmt(t.amount)}</td><td>${escapeHtml(t.note || "—")}</td><td><button class="btn danger sm" onclick="deleteBankTx('${t.id}')">حذف</button></td></tr>`).join("") || `<tr><td colspan="6" style="text-align:center;color:var(--muted);">لا توجد حركات مصرفية</td></tr>`;
+    }
+
+    // --- استلام النقود من العامل وتسكير العهدة ---
+    function getOpenHandoverSales() {
+      return (state.sales || []).filter(s => !s.refunded && !s.handedOver);
+    }
+    document.getElementById("closeHandoverBtn")?.addEventListener("click", () => {
+      const openSales = getOpenHandoverSales();
+      if (!openSales.length) return showToast("لا توجد مبيعات مفتوحة للتسكير");
+      const expected = openSales.reduce((a, s) => a + Number(s.total || 0), 0);
+      const rawRec = document.getElementById("handoverReceivedInput").value;
+      const received = rawRec === "" ? expected : Number(rawRec || 0);
+      const diff = received - expected;
+      const workerName = document.getElementById("handoverWorkerName").value.trim() || state.worker?.name || "العامل";
+      const note = document.getElementById("handoverNoteInput").value.trim();
+      const handoverId = "HND-" + Date.now().toString().slice(-6);
+      openSales.forEach(s => { s.handedOver = true; s.handoverId = handoverId; });
+      if (!Array.isArray(state.handovers)) state.handovers = [];
+      state.handovers.unshift({
+        id: handoverId,
+        date: new Date().toLocaleString("ar-LY"),
+        worker: workerName,
+        count: openSales.length,
+        expected,
+        received,
+        diff,
+        note
+      });
+      document.getElementById("handoverReceivedInput").value = "";
+      document.getElementById("handoverNoteInput").value = "";
+      saveState("close_handover"); renderHandover(); showToast(`تم تسكير ${openSales.length} فاتورة`);
+    });
+    function renderHandover() {
+      const openSales = getOpenHandoverSales();
+      const openTotal = openSales.reduce((a, s) => a + Number(s.total || 0), 0);
+      const history = Array.isArray(state.handovers) ? state.handovers : [];
+      const closedTotal = history.reduce((a, h) => a + Number(h.received || 0), 0);
+      const kpis = document.getElementById("handoverKpis");
+      if (kpis) kpis.innerHTML = `<div class="kpi"><small>فواتير في عهدة العامل</small><strong>${openSales.length}</strong></div><div class="kpi"><small>النقود المطلوب استلامها</small><strong class="warn">${fmt(openTotal)}</strong></div><div class="kpi"><small>إجمالي التسكير السابق</small><strong class="pos">${fmt(closedTotal)}</strong></div>`;
+      if (document.getElementById("handoverWorkerName") && !document.getElementById("handoverWorkerName").value) {
+        document.getElementById("handoverWorkerName").value = state.worker?.name || "";
+      }
+      const openTb = document.getElementById("handoverOpenTbody");
+      if (openTb) openTb.innerHTML = openSales.map(s => `<tr><td>${escapeHtml(s.id)}</td><td>${escapeHtml(s.date || "—")}</td><td>${escapeHtml(s.sellerName || "—")}</td><td>${escapeHtml(s.desc || "—")}</td><td>${escapeHtml(s.paymentMethod || "—")}</td><td>${fmt(s.total)}</td><td><span class="pill-open">في العهدة</span></td></tr>`).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--muted);">لا توجد مبيعات غير مسكّرة</td></tr>`;
+      const histTb = document.getElementById("handoverHistoryTbody");
+      if (histTb) histTb.innerHTML = history.map(h => `<tr><td>${escapeHtml(h.id)}</td><td>${escapeHtml(h.date)}</td><td>${escapeHtml(h.worker)}</td><td>${h.count}</td><td>${fmt(h.expected)}</td><td>${fmt(h.received)}</td><td style="color:${h.diff < 0 ? "var(--danger)" : "var(--accent)"};font-weight:700;">${fmt(h.diff)}</td><td>${escapeHtml(h.note || "—")}</td></tr>`).join("") || `<tr><td colspan="8" style="text-align:center;color:var(--muted);">لا يوجد سجل تسكير بعد</td></tr>`;
     }
 
     function updateNetStatus() {
