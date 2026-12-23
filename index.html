@@ -78,8 +78,6 @@
     .seg-btn { padding: 9px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; font-weight: 700; }
     .seg-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
-
-    /* تعديلات البيع السريع: تثبيت نافذة البيع في الأعلى وجعل نافذة القطع تطلع وتنزل */
     #page-pos .pos-sticky-wrap { position: sticky; top: 12px; z-index: 30; }
     #page-pos .search-results { max-height: 360px; overflow-y: auto; }
     .pill-open { background: #fef3c7; color: #92400e; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
@@ -97,9 +95,7 @@
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
     th, td { padding: 10px 12px; border-bottom: 1px solid #e2e8f0; text-align: right; white-space: nowrap; }
     th { background: var(--surface-2); color: var(--muted); font-weight: 700; }
-
-    .clip-qty-cell { display: flex; flex-direction: column; gap: 2px; line-height: 1.3; }
-    .clip-sub { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+    .sub-line { display: block; font-size: 12px; color: var(--muted); font-weight: 600; margin-top: 2px; }
 
     .parts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 8px; margin-top: 10px; }
     .part-box { border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; background: var(--surface-2); font-size: 13px; }
@@ -351,7 +347,7 @@
           <div class="voice-bar">
             <div>
               <strong>تسجيل صوتي شامل (عربي / إنجليزي):</strong>
-              <span id="voiceStatus" style="color:var(--muted);font-size:13px;">قل مثلاً: «الاسم فنار يمين، الكود 92101، الموديل إلنترا 2010، الشراء 160، البيع 190، الكمية 2» أو «Name headlight, Code 92101, Car Elantra»</span>
+              <span id="voiceStatus" style="color:var(--muted);font-size:13px;">قل مثلاً: «الاسم فنار يمين، الكود 92101، الموديل إلنترا 2010، الشراء 160، البيع 190، الكمية 2»</span>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
               <select id="voiceLangSelect" style="padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:#fff;font-weight:600;">
@@ -436,7 +432,7 @@
             <table>
               <thead>
                 <tr>
-                  <th>القسم</th><th>الكود</th><th>الاسم</th><th>الموديل</th><th>المتوفر</th>
+                  <th>القسم</th><th>الكود</th><th>الاسم</th><th>الموديل</th><th>الكمية / قطعها</th>
                   <th>سعر الشراء</th><th>سعر البيع</th><th>إجراءات</th>
                 </tr>
               </thead>
@@ -796,120 +792,7 @@
         ["99","مقدمة اسبورتاج 09","2009",1,1300,1700],
         ["77","مقدمة ريو 07","2007",1,2000,2400],
         ["70","مقدمة كارنز 07","2007",1,1000,1400],
-        ["67","مقدمة توسان 07","2007",1,1350,1700],
-        ["ك","كريك صغير","****",3,90,110],
-        ["كك","كريك متوسط","**",3,90,130],
-        ["ككك","كريك كبير","***",4,90,150],
-        ["كككك","كوفني امامي","***",17,250,330],
-        ["م","مرايا","**",130,65,100],
-        ["777","بروانطي امامي سوناتا 07","2007",2,150,200],
-        ["HD01-18005","فلاطوري سوناتا سيرّية 07","2007",2,112,160],
-        ["HD01-49055","واقي محرك سوناتا 09","2009",2,90,140],
-        ["HD01-49045","صدر سوناتا 07","2007",2,310,380],
-        ["HD01-18001","فنار سوناتا 07 محليّة","2007",4,250,300],
-        ["HD01-18002-1","سطب سوناتا 07 ثابت","2007",2,140,180],
-        ["HD01-18007","مراية جانبية سوناتا 07","2007",2,120,150],
-        ["999","بروانطي امامي سوناتا 09","2009",2,215,260],
-        ["HD01-49005","فلاطوري سوناتا سيرّية 09","2009",2,135,200],
-        ["HD01-490455","صدر سوناتا 09","2009",2,320,400],
-        ["HD01-49001-W","فنار سوناتا 09 ابيض","2009",2,230,280],
-        ["HD01-49002-1","اسطب سوناتا 09 ثابت","2009",2,200,250],
-        ["HD01-56008","بروانطي امامي لنترا 012","2012",2,160,210],
-        ["56056","واقي محرك بروانطي لنترا 012","2012",1,45,90],
-        ["GT-86811+812-","واقي قومة امامي لنترا 012","2012",4,45,60],
-        ["HD01-56001-Y","فنار لنترا 2012 امريكي","2012",2,235,280],
-        ["HD01-56002-1","اسطب لنترا 012 ثابت","2012",2,120,150],
-        ["HD01-56014","مسكره لنترا 012","2012",2,100,140],
-        ["H01-56007","مراية لنترا 012 فليتشه يمين","2012",1,140,170],
-        ["3L500","مسكره ازيرا 09 كروم كامل","2009",2,200,240],
-        ["03-41008","بروانطي امامي كيا ابتما 09","2009",2,300,350],
-        ["HD03-41021-01","واقي قومة امامي كيا ابتما 09","2009",2,37,60],
-        ["HD03-41005","فلاطوري كيا ابتما 09 سيرّية","2009",2,140,200],
-        ["HD03-41045","صدر كيا ابتما 09","2009",2,410,500],
-        ["HD03-41001-W","فنار كيا ابتما 09 ابيض","2009",2,300,340],
-        ["HD01-35008","بروانطي امامي لنترا 07","2007",2,160,200],
-        ["HD01-35014","مسكره لنترا 07","2007",2,90,130],
-        ["HD01-35007","مراية جانبية لنترا 07","2007",2,120,150],
-        ["HD03-41002-1RED","سطب ثابت ابتما 09 امريكي","2009",4,206,280],
-        ["HD01-35002-2US","سطب ثابت لنترا 07 امريكي","2007",2,92,130],
-        ["HD01-35002-2","اسطب ثابت لنترا 07 محلي","2007",2,92,130],
-        ["HD03-34002-1","سطب كيا سيراتو 011","2011",2,103,140],
-        ["HD03-61002-1","اسطب كيا سيراتو 013 ثابت","2013",2,146,180],
-        ["HD01-55008-1","بروانطي امامي اكسنت 012","2012",2,157,210],
-        ["HD03-61045","صدر سيراتو 013","2013",2,300,360],
-        ["HD03-41005*","فلاطوري ابتما 09 سيرّية","2009",1,141,200],
-        ["HD03-34005","فلاطوري سيراتو 011 سيرّية","2011",1,119,150],
-        ["HD03-61005","فلاطوري سيراتو 013 سيرّية","2013",1,146,180],
-        ["HD01-AZR06-05","فلاطوري ازيرا 07 سيرّية","2007",1,215,250],
-        ["HD01-55005","فلاطوري اكسنت 2012 سيرّية","2012",1,130,180],
-        ["HD01-35005","فلاطوري لنترا 07 سيرّية","2007",3,120,180],
-        ["HD01-56005","فلاطوري لنترا 012 سيرّية","2012",1,119,160],
-        ["HD01-57005","فلاطوري سنتافي 010 سيرّية","2010",1,125,160],
-        ["HD03-50001-B","فنار ابتما 07 مكحل","2007",2,308,350],
-        ["03-52001","فنار ابتما 014 ابيض","2014",2,378,430],
-        ["HD03-34001-Y","فنار سيراتو 011 اصفر","2011",2,189,230],
-        ["HD03-6100-LED-1Y","فنار سيراتو 013 ليد امريكي","2013",2,702,750],
-        ["HD03-61001","فنار سيراتو 013 محلي","2013",2,308,360],
-        ["HD01-55001-1-M-W","فنار اكسنت 012 ابيض","2012",2,227,270],
-        ["HD01-35001","فنار لنترا 07 محلي","2007",2,189,230],
-        ["HD01-56001-M-W","فنار لنترا 012 محلي","2012",2,227,270],
-        ["HD01-70001-JE-Y","فنار لنترا 014 امريكي","2014",2,260,300],
-        ["HD01-51001-Y","فنار سوناتا 012 امريكي","2012",2,265,300],
-        ["HD03-50021-01","واقي قومة امامي ابتما 07","2007",4,38,60],
-        ["HD03-41021-01*","واقي قومة امامي ابتما 09","2009",4,38,60],
-        ["811-812-1M000","واقي قومة امامي سيراتو 011","2011",4,38,60],
-        ["HD03-48021-01","واقي قومة امامي سيرينتو 015","2015",4,53,70],
-        ["HD01-AZR-12","واقي قومة امامي ازيرا 013","2013",4,52,70],
-        ["811-812-2H000","واقي قومة امامي لنترا 07","2007",4,33,60],
-        ["811-812-3X700","واقي قومة امامي لنترا 014","2014",4,49,70],
-        ["GT-86811+812-3K00","واقي قومة امامي سوناتا 07","2007",4,42,60],
-        ["GT-86811+812-3K500","واقي قومة امامي سوناتا 09","2009",4,42,60],
-        ["HD01-51055","واقي محرك سوناتا 012","2012",2,81,110],
-        ["HD03-2056","واقي محرك ابتما 07","2007",2,92,130],
-        ["HD03-48055-1","واقي محرك سيرينتو 015","2015",2,130,160],
-        ["HD01-57056","واقي محرك سنتافي 010","2010",2,135,165],
-        ["HD01-49055*","واقي محرك سوناتا 09","2009",2,92,140],
-        ["HD01-56008-05","مثبت بروانطي امامي لنترا 012","2012",1,33,50],
-        ["HD01-70008-08","مثبت بروانطي سفلي لنترا 014","2014",1,27,50],
-        ["HD03-34014","مسكره سيراتو 011","2011",1,86,120],
-        ["HD03-61014","مسكره سيراتو 013","2013",2,103,140],
-        ["HD01-35014*","مسكره لنترا 07","2007",1,92,130],
-        ["HD01-56014*","مسكره لنترا 012","2012",1,81,140],
-        ["HD01-70014","مسكره لنترا 014","2014",2,75,110],
-        ["HD03-61008","بروانطي امامي سيراتو 013","2013",2,179,230],
-        ["HD01-70008-1","بروانطي امامي لنترا 014","2014",2,173,230],
-        ["HD01-49014","مسكره سوناتا 09","2009",1,103,140],
-        ["HD03-8002-2","سطب سيراتو 07","2007",2,168,220],
-        ["HD03-8001-1","فنار سيراتو 07 ابيض","2007",2,179,230],
-        ["HD03-8001-1B","فنار سيراتو 07 اكحل","2007",2,179,230],
-        ["HD11-44008","بروانطي امامي سامسونق sm3 04","2004",1,238,280],
-        ["86511-2F500","بروانطي امامي سيراتو 07","2007",1,157,200],
-        ["HD03-8005-2","فلاطوري سيراتو 07 سيرّية","2007",1,112,150],
-        ["811-812-2F000","واقي قومة سيراتو 07","2007",4,35,55],
-        ["82651-3S000","يد امامية خارجية سوناتا 012","2012",4,26,50],
-        ["82651-2F500","يد امامية خارجية سيراتو 07","2007",4,16,30],
-        ["82651-3K000","يد امامية خارجية سوناتا 07","2007",4,20,40],
-        ["82651-3K500","يد امامية خارجية سوناتا 09 كروم","2009",4,33,50],
-        ["HQ01-43002","اسطب ثابت سوناتا 012","2012",2,140,180],
-        ["HQ02-12008","بروانطي امامي ابتما 012","2012",2,190,240],
-        ["01-3S00-","واقي محرك سوناتا 012 سيرّية","2012",2,201,240],
-        ["64101-3X000","صدر لنترا 012","2012",2,275,340],
-        ["HD03-52002-01","اسطب ابتما كوري 2015","2015",2,227,320],
-        ["HD03-29002-3","سطب سبورتاج 2009","2009",2,155,220],
-        ["HD03-8002","سطب سيراتو 2005","2005",2,157,200],
-        ["HD01-21002","سطب توسان 2007","2007",2,125,180],
-        ["HD03-8008-1","بروانطي امامي سيراتو 2007","2007",1,165,220],
-        ["64101-2G000","صدر ابتما 2007","2007",2,495,560],
-        ["HD03-410450","صدر ابتما 2009","2009",2,435,500],
-        ["64101-3K000","صدر سوناتا 2007","2007",2,330,380],
-        ["HD03-410051","فلاطوري ابتما 2009 سيرّية","2009",2,155,200],
-        ["HD03-52005-LED","فلاطوري ابتما 2014 ليد سيرّية","2014",1,435,550],
-        ["HD03-41001-Y","فنار ابتما 2009 فليتشه صفراء","2009",2,325,420],
-        ["HD08-8001","فنار سيراتو 2005","2005",4,180,240],
-        ["HD03-46001","فنار سيرينتو 2012 فليتشه صفراء","2012",2,525,650],
-        ["82610-3K020","يد داخلية امامية سوناتا 2007","2007",4,20,30],
-        ["82620-3K520","يد داخلية امامية سوناتا 2009","2009",2,26,36],
-        ["82610-2F010","يد داخلية سيراتو 2007","2007",8,15,25]
+        ["67","مقدمة توسان 07","2007",1,1350,1700]
       ];
       const baseTs = Date.now() - raw.length * 1000;
       return raw.map(([code, name, car, qty, cost, sell], idx) => ({
@@ -998,13 +881,6 @@
       const soldTotal = parts.filter(p => p.sold).reduce((s, p) => s + Number(p.soldPrice ?? p.price ?? 0), 0);
       const surplus = allSold && listedTotal > 0 ? Math.max(0, Number((soldTotal - listedTotal).toFixed(2))) : 0;
       return { totalCount, remainingCount, allSold, listedTotal, soldTotal, surplus };
-    }
-
-    function normalizeClipGroupKey(it) {
-      const cleanName = String(it.name || "").replace(/\s*\(\d+\s*\/\s*\d+\)\s*$/, "").trim().toLowerCase();
-      const cleanCar = String(it.car || "").trim().toLowerCase();
-      const cleanCode = String(it.code || "").trim().toLowerCase();
-      return `${cleanCode}|${cleanName}|${cleanCar}`;
     }
 
     function saveState(opName = "local", enqueue = true) {
@@ -1205,7 +1081,7 @@
       const customer = (state.customers || []).find(c => c.id === id);
       const summary = document.getElementById("customerStatementSummary"), tbody = document.getElementById("customerStatementTbody");
       if (!summary || !tbody) return;
-      if (!customer) { summary.innerHTML = ""; tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);">اختر عميلاً لعرض كشف حسابه</td></tr>`; return; }
+      if (!customer) { summary.innerHTML = ""; tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);">اختر عميلاً لعرض الكشف</td></tr>`; return; }
       const rows = (state.sales || []).filter(x => (x.customer || "").trim().toLowerCase() === customer.name.trim().toLowerCase());
       const active = rows.filter(x => !x.refunded), refunded = rows.filter(x => x.refunded);
       const total = active.reduce((a,x) => a + Number(x.total || 0), 0), refundTotal = refunded.reduce((a,x) => a + Number(x.total || 0), 0);
@@ -1386,20 +1262,35 @@
       const clipPartsTemplate = usedType === "clip" ? CLIP_PARTS.map((pName, idx) => ({ name: pName, price: Number(document.querySelector(`[data-part-idx="${idx}"]`)?.value || 0), sold: false, soldPrice: null })) : [];
       if (usedType === "clip" && qty > 1) {
         const baseTs = Date.now();
+        const batchId = "BATCH_" + baseTs;
+        const batchCostTotal = cost * qty;
         for (let k = 0; k < qty; k++) {
           state.items.unshift({
             id: "itm_" + (baseTs + k) + "_" + k,
+            batchId,
+            batchQty: qty,
+            batchCostTotal,
             createdAt: baseTs + k,
             dateISO: new Date(baseTs + k).toISOString(),
             section: addSection, code, usedType,
             name: `${name} (${k + 1}/${qty})`,
+            baseName: name,
             car, cost, sell,
             initialQty: 1, initialCostTotal: cost, qty: 1, remainingValue: cost,
             parts: clipPartsTemplate.map(p => ({ ...p }))
           });
         }
       } else {
-        state.items.unshift({ id: "itm_" + Date.now(), createdAt: Date.now(), dateISO: new Date().toISOString(), section: addSection, code, usedType, name, car, cost, sell, initialQty: qty, initialCostTotal: usedType === "clip" ? cost : cost * qty, qty, remainingValue: usedType === "clip" ? cost : cost * qty, parts: clipPartsTemplate });
+        state.items.unshift({
+          id: "itm_" + Date.now(),
+          batchId: usedType === "clip" ? ("BATCH_" + Date.now()) : undefined,
+          batchQty: usedType === "clip" ? qty : undefined,
+          batchCostTotal: usedType === "clip" ? (cost * qty) : undefined,
+          createdAt: Date.now(), dateISO: new Date().toISOString(),
+          section: addSection, code, usedType, name, baseName: name, car, cost, sell,
+          initialQty: qty, initialCostTotal: cost * qty, qty,
+          remainingValue: cost * qty, parts: clipPartsTemplate
+        });
       }
       saveState("add_item"); e.target.reset(); syncAddSectionUI(); renderAll(); showToast("تم الحفظ");
     });
@@ -1550,9 +1441,12 @@
         }
         if (it.usedType !== "clip") {
           it.remainingValue = it.cost * it.qty;
-        } else if (nextQty > 0 && it.parts.every(p => p.sold)) {
-          it.parts.forEach(p => { p.sold = false; p.soldPrice = null; });
-          it.remainingValue = it.cost;
+        } else {
+          if (nextQty > 0 && it.parts.every(p => p.sold)) {
+            it.parts.forEach(p => { p.sold = false; p.soldPrice = null; });
+          }
+          it.remainingValue = it.cost * Math.max(1, nextQty);
+          it.initialCostTotal = it.cost * Math.max(1, Number(it.initialQty || nextQty));
         }
         if (it.section === "new" && it.code) state.items.forEach(x => { if (x.section === "new" && (x.code || "").toLowerCase() === it.code.toLowerCase()) x.sell = it.sell; });
         saveState("edit_item"); renderAll(); showToast("تم تعديل الصنف وتصنيفه");
@@ -1686,7 +1580,9 @@
     function computeFinancials() {
       const validSales = state.sales.filter(s => !s.refunded), salesTotal = validSales.reduce((a, b) => a + b.total, 0), soldCostTotal = validSales.reduce((a, b) => a + (b.costAllocated || 0), 0), profitTotal = validSales.reduce((a, b) => a + (b.profit || 0), 0), refundedTotal = state.sales.filter(s => s.refunded).reduce((a, b) => a + b.total, 0);
       const expTotal = state.expenses.reduce((a, b) => a + b.amount, 0), capIn = state.capital.filter(c => c.dir === "in").reduce((a, b) => a + b.amount, 0), capOut = state.capital.filter(c => c.dir === "out").reduce((a, b) => a + b.amount, 0), netCapital = capIn - capOut;
-      const invCostNow = state.items.reduce((a, b) => a + (b.usedType === "clip" ? b.remainingValue : b.cost * b.qty), 0), invPurchaseHistory = state.items.reduce((a, b) => a + (b.initialCostTotal ?? (b.usedType === "clip" ? b.cost : b.cost * b.qty)), 0), invSellNow = state.items.reduce((a, b) => b.usedType === "clip" ? a + b.parts.filter(p => !p.sold).reduce((s, p) => s + Number(p.price || 0), 0) : a + (b.sell * b.qty), 0);
+      const invCostNow = state.items.reduce((a, b) => a + (b.usedType === "clip" ? (b.remainingValue ?? b.cost) : b.cost * b.qty), 0);
+      const invPurchaseHistory = state.items.reduce((a, b) => a + (b.initialCostTotal ?? (b.usedType === "clip" ? b.cost : b.cost * b.qty)), 0);
+      const invSellNow = state.items.reduce((a, b) => b.usedType === "clip" ? a + b.parts.filter(p => !p.sold).reduce((s, p) => s + Number(p.price || 0), 0) : a + (b.sell * b.qty), 0);
       const totalPurchaseWithSold = invCostNow + soldCostTotal;
       const totalSellWithSold = invSellNow + salesTotal;
       return { validSalesCount: validSales.length, salesTotal, refundedTotal, soldCostTotal, profitTotal, expTotal, netCapital, invCostNow, invPurchaseHistory, invSellNow, totalPurchaseWithSold, totalSellWithSold, cashOnHand: netCapital + salesTotal - expTotal };
@@ -1726,58 +1622,45 @@
 
     function renderWarehouseTable() {
       const q = (document.getElementById("whSearch")?.value || "").trim().toLowerCase(), sec = document.getElementById("whFilterSec")?.value || "all";
-      const stockFilter = document.getElementById("invFilterStock")?.value || "all";
-      const filtered = state.items.filter(it => {
-        const rem = it.usedType === "clip" ? getClipSummary(it).remainingCount : Number(it.qty || 0);
-        const stockOk = stockFilter === "all" || (stockFilter === "in_stock" && rem > 0) || (stockFilter === "low" && rem <= 2) || (stockFilter === "sold_out" && rem === 0);
-        return stockOk && (sec === "all" || it.section === sec) && (!q || (it.name || "").toLowerCase().includes(q) || (it.code || "").toLowerCase().includes(q) || (it.car || "").toLowerCase().includes(q));
-      });
+      const rows = state.items.filter(it => (sec === "all" || it.section === sec) && (!q || (it.name || "").toLowerCase().includes(q) || (it.code || "").toLowerCase().includes(q) || (it.car || "").toLowerCase().includes(q)));
+      const groupedClips = new Map();
+      const output = [];
 
-      const clipGroups = new Map();
-      const rows = [];
-      for (const it of filtered) {
+      for (const it of rows) {
         if (it.usedType === "clip") {
-          const key = normalizeClipGroupKey(it);
-          if (!clipGroups.has(key)) {
-            const cleanName = String(it.name || "").replace(/\s*\(\d+\s*\/\s*\d+\)\s*$/, "").trim();
-            clipGroups.set(key, {
+          const key = it.batchId || `${it.baseName || it.name}|${it.car}|${it.cost}`;
+          if (!groupedClips.has(key)) {
+            groupedClips.set(key, {
               isClipGroup: true,
-              primaryId: it.id,
               section: it.section,
               code: it.code || "—",
-              name: cleanName || it.name,
+              name: it.baseName || String(it.name || "").replace(/\s*\(\d+\/\d+\)\s*$/, ""),
               car: it.car || "—",
-              clipQty: 0,
-              remainingParts: 0,
-              totalParts: 0,
               cost: it.cost,
-              sell: it.sell
+              sell: it.sell,
+              clipCount: 0,
+              remParts: 0,
+              totalParts: 0,
+              firstId: it.id
             });
           }
-          const g = clipGroups.get(key);
+          const g = groupedClips.get(key);
           const sum = getClipSummary(it);
-          if (!sum.allSold) g.clipQty += 1;
-          g.remainingParts += sum.remainingCount;
+          if (!sum.allSold) g.clipCount += 1;
+          g.remParts += sum.remainingCount;
           g.totalParts += sum.totalCount;
         } else {
-          rows.push({ isClipGroup: false, item: it });
+          output.push({ isClipGroup: false, item: it });
         }
       }
-      const combined = [...clipGroups.values(), ...rows];
 
-      const tbody = document.getElementById("whTbody");
-      if (!tbody) return;
-      tbody.innerHTML = combined.map(entry => {
+      const finalRows = [...groupedClips.values(), ...output];
+      document.getElementById("whTbody").innerHTML = finalRows.map(entry => {
         if (entry.isClipGroup) {
-          const availTxt = `<div class="clip-qty-cell"><strong>الكمية: ${entry.clipQty}</strong><span class="clip-sub">قطعها: ${entry.remainingParts}/${entry.totalParts}</span></div>`;
-          return `<tr><td>أوروبي</td><td>${escapeHtml(entry.code)}</td><td>${escapeHtml(entry.name)}</td><td>${escapeHtml(entry.car)}</td><td>${availTxt}</td><td>${fmt(entry.cost)}</td><td>${fmt(entry.sell)}</td><td><button class="btn secondary sm" onclick="editItem('${entry.primaryId}')">تعديل</button> <button class="btn secondary sm" onclick="openItemQR('${entry.primaryId}')">QR</button></td></tr>`;
+          return `<tr><td>أوروبي</td><td>${escapeHtml(entry.code)}</td><td>${escapeHtml(entry.name)}</td><td>${escapeHtml(entry.car)}</td><td>الكمية: ${entry.clipCount}<span class="sub-line">قطعها: ${entry.remParts}/${entry.totalParts}</span></td><td>${fmt(entry.cost)}</td><td>${fmt(entry.sell)}</td><td><button class="btn secondary sm" onclick="editItem('${entry.firstId}')">تعديل</button> <button class="btn secondary sm" onclick="openItemQR('${entry.firstId}')">QR</button></td></tr>`;
         }
         const it = entry.item;
-        const isClip = it.usedType === "clip";
-        const sum = isClip ? getClipSummary(it) : null;
-        const availTxt = isClip
-          ? `<div class="clip-qty-cell"><strong>الكمية: ${sum.allSold ? 0 : 1}</strong><span class="clip-sub">قطعها: ${sum.remainingCount}/${sum.totalCount}</span></div>`
-          : it.qty;
+        const availTxt = it.usedType === "clip" ? `الكمية: ${getClipSummary(it).allSold ? 0 : 1}<span class="sub-line">قطعها: ${getClipSummary(it).remainingCount}/${getClipSummary(it).totalCount}</span>` : it.qty;
         return `<tr><td>${it.section === "new" ? "جديد" : "أوروبي"}</td><td>${escapeHtml(it.code || "—")}</td><td>${escapeHtml(it.name)}</td><td>${escapeHtml(it.car || "—")}</td><td>${availTxt}</td><td>${fmt(it.cost)}</td><td>${fmt(it.sell)}</td><td><button class="btn secondary sm" onclick="editItem('${it.id}')">تعديل</button> <button class="btn secondary sm" onclick="openItemQR('${it.id}')">QR</button></td></tr>`;
       }).join("") || `<tr><td colspan="8" style="text-align:center;color:var(--muted);">لا توجد قطع في المخزن</td></tr>`;
     }
@@ -1829,7 +1712,7 @@
         const isClip = it.usedType === "clip";
         const clipSum = isClip ? getClipSummary(it) : null;
         const availTxt = isClip ? `مقدمة (${clipSum.remainingCount}/${clipSum.totalCount})` : it.qty;
-        const batchCost = it.initialCostTotal ?? (isClip ? it.cost : it.cost * it.qty);
+        const batchCost = it.batchCostTotal ?? it.initialCostTotal ?? (isClip ? it.cost : it.cost * it.qty);
         const sellVal = isClip
           ? (clipSum.allSold
               ? `${fmt(clipSum.soldTotal)}${clipSum.surplus > 0 ? ` (الزائد: ${fmt(clipSum.surplus)})` : ""}`
@@ -1868,8 +1751,6 @@
       document.getElementById("capTbody").innerHTML = state.capital.map(c => `<tr><td>${c.date}</td><td>${c.dir === "in" ? "دخول" : "خروج"}</td><td>${escapeHtml(c.person)}</td><td>${fmt(c.amount)}</td><td>${escapeHtml(c.note || "—")}</td><td><button class="btn secondary sm" onclick="editCapital('${c.id}')">تعديل</button> <button class="btn danger sm" onclick="deleteCapital('${c.id}')">حذف</button></td></tr>`).join("") || `<tr><td colspan="6" style="text-align:center;color:var(--muted);">لا توجد حركات</td></tr>`;
     }
 
-
-    // --- الحساب المصرفي ---
     document.getElementById("bankProfileForm")?.addEventListener("submit", (e) => {
       e.preventDefault();
       state.bank.name = document.getElementById("bankName").value.trim();
@@ -1916,7 +1797,6 @@
       if (tb) tb.innerHTML = txs.map(t => `<tr><td>${escapeHtml(t.date)}</td><td>${t.dir === "in" ? "إيداع (صبيت)" : "خصم (طلعت)"}</td><td>${escapeHtml(t.party || "—")}</td><td>${fmt(t.amount)}</td><td>${escapeHtml(t.note || "—")}</td><td><button class="btn danger sm" onclick="deleteBankTx('${t.id}')">حذف</button></td></tr>`).join("") || `<tr><td colspan="6" style="text-align:center;color:var(--muted);">لا توجد حركات مصرفية</td></tr>`;
     }
 
-    // --- استلام النقود من العامل وتسكير العهدة ---
     function getOpenHandoverSales() {
       return (state.sales || []).filter(s => !s.refunded && !s.handedOver);
     }
@@ -1970,7 +1850,6 @@
     window.addEventListener("online", updateNetStatus); window.addEventListener("offline", updateNetStatus);
     updateNetStatus(); if (session) bootApp();
 
-    // حل مشكلة الكاش و Service Worker: تحديث فوري وإعادة تحميل مرة واحدة فقط عند وجود نسخة جديدة
     if ("serviceWorker" in navigator) {
       let swReloading = false;
       navigator.serviceWorker.addEventListener("controllerchange", () => {
