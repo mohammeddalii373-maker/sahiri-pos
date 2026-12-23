@@ -78,8 +78,8 @@
     .seg-btn { padding: 9px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; font-weight: 700; }
     .seg-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
-    #page-pos .pos-sticky-wrap { position: sticky; top: 12px; z-index: 30; }
-    #page-pos .search-results { max-height: 360px; overflow-y: auto; }
+    #page-pos .pos-sticky-wrap { position: sticky; top: 10px; z-index: 30; box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12); border: 1px solid #94a3b8; }
+    #page-pos .search-results { max-height: 460px; overflow-y: auto; }
     .pill-open { background: #fef3c7; color: #92400e; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
     .pill-closed { background: #dcfce7; color: #166534; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
 
@@ -207,32 +207,17 @@
       <section id="page-pos" class="page active">
         <div class="grid-kpis staff-only" id="posKpis"></div>
         <div id="posLowStockAlert" class="alert-warn hidden staff-only" role="status"></div>
+
+        <!-- شريط البيع الثابت في الأعلى -->
         <div class="card pos-sticky-wrap">
           <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px;">
-            <h2 style="margin:0;">بحث وبيع (جديد ومستعمل)</h2>
+            <h2 style="margin:0;">شريط البيع (ثابت في الأعلى)</h2>
             <button class="btn accent" id="openQrScanBtn" type="button">بيع بالـ QR (كاميرا / كود)</button>
           </div>
-          <div class="form-grid" style="margin-bottom:12px;">
-            <div class="field" style="grid-column: span 2;">
-              <label>بحث بالاسم أو الكود (يظهر الجديد والمستعمل معاً)</label>
-              <input id="posSearch" placeholder="اكتب اسم القطعة أو الكود..." />
-            </div>
-            <div class="field">
-              <label>القسم</label>
-              <select id="posFilterSec">
-                <option value="all">الكل (جديد + مستعمل)</option>
-                <option value="new">قطع جديدة</option>
-                <option value="used">استعمال أوروبي</option>
-              </select>
-            </div>
-          </div>
-
-          <div id="posSearchResults" class="search-results"></div>
-
           <form id="posForm" class="form-grid">
             <div class="field">
               <label>الصنف المختار</label>
-              <input id="posSelectedLabel" readonly placeholder="اختر صنفاً أو امسح QR" />
+              <input id="posSelectedLabel" readonly placeholder="اختر صنفاً من القائمة بالأسفل أو امسح QR" />
               <input id="posItemId" type="hidden" required />
             </div>
             <div class="field">
@@ -277,6 +262,27 @@
               <button class="btn accent" type="submit">إتمام البيع وطباعة الفاتورة</button>
             </div>
           </form>
+        </div>
+
+        <!-- مربع البحث والقطع بالأسفل -->
+        <div class="card">
+          <h2 style="margin:0 0 12px;">البحث والقطع (جديد ومستعمل)</h2>
+          <div class="form-grid" style="margin-bottom:12px;">
+            <div class="field" style="grid-column: span 2;">
+              <label>بحث بالاسم أو الكود (يظهر الجديد والمستعمل معاً)</label>
+              <input id="posSearch" placeholder="اكتب اسم القطعة أو الكود..." />
+            </div>
+            <div class="field">
+              <label>القسم</label>
+              <select id="posFilterSec">
+                <option value="all">الكل (جديد + مستعمل)</option>
+                <option value="new">قطع جديدة</option>
+                <option value="used">استعمال أوروبي</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="posSearchResults" class="search-results"></div>
         </div>
       </section>
 
