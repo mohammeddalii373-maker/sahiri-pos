@@ -78,8 +78,6 @@
     .seg-btn { padding: 9px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; font-weight: 700; }
     .seg-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
-
-    /* تعديلات البيع السريع: تثبيت نافذة البيع في الأعلى وجعل نافذة القطع تطلع وتنزل */
     #page-pos .pos-sticky-wrap { position: sticky; top: 12px; z-index: 30; }
     #page-pos .search-results { max-height: 360px; overflow-y: auto; }
     .pill-open { background: #fef3c7; color: #92400e; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
@@ -768,7 +766,7 @@
   <div id="toast" class="toast hidden"></div>
 
   <script>
-    const APP_BUILD_VERSION = "2026-12-22-v10";
+    const APP_BUILD_VERSION = "2026-12-22-v11";
     const CLIP_PARTS = [
       "فنار يمين", "فنار يسار", "فلطوري يمين", "فلطوري يسار",
       "صدر", "بروانطي", "ماسكارينا", "ريداتوري ماء", "ريداتوري تكييف", "مروحة فقط"
@@ -986,12 +984,20 @@
     function escapeAttr(str) { return String(str || "").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;"); }
     function escapeHtml(str) { return String(str || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
 
+    function normalizeClipBaseName(name) {
+      return String(name || "")
+        .replace(/\s*\(\d+\/\d+\)\s*$/, "")
+        .replace(/\s*#\d+\s*$/, "")
+        .trim()
+        .toLowerCase();
+    }
+
     function getNextClipIndexForName(name, section = "used") {
-      const clean = String(name || "").replace(/\s*\(\d+\/\d+\)\s*$/, "").replace(/\s*#\d+\s*$/, "").trim().toLowerCase();
+      const clean = normalizeClipBaseName(name);
       let maxIdx = 0;
       (state.items || []).forEach(it => {
         if (it.usedType === "clip" && it.section === section) {
-          const itClean = String(it.name || "").replace(/\s*\(\d+\/\d+\)\s*$/, "").replace(/\s*#\d+\s*$/, "").trim().toLowerCase();
+          const itClean = normalizeClipBaseName(it.name);
           if (itClean === clean) {
             const idx = Number(it.clipIndex || 0);
             if (idx > maxIdx) maxIdx = idx;
@@ -1002,10 +1008,24 @@
       });
       return maxIdx + 1;
     }
+
+    function getClipGroupStats(it) {
+      const clean = normalizeClipBaseName(it?.name);
+      const group = (state.items || []).filter(x =>
+        x.usedType === "clip" &&
+        x.section === it.section &&
+        normalizeClipBaseName(x.name) === clean
+      );
+      const list = group.length ? group : [it];
+      const clipQty = list.reduce((sum, x) => sum + Math.max(1, Number(x.clipBatchQty || x.qty || 1)), 0);
+      const remainingPieces = list.reduce((sum, x) => sum + getClipSummary(x).remainingCount, 0);
+      const totalPieces = list.reduce((sum, x) => sum + getClipSummary(x).totalCount, 0);
+      return { clipQty, remainingPieces, totalPieces, count: list.length };
+    }
+
     function getClipQtyAndPieces(it) {
-      const clipSum = getClipSummary(it);
-      const qtyVal = Math.max(1, Number(it.clipBatchQty || it.initialQty || 1));
-      return { qty: qtyVal, pieces: clipSum.remainingCount };
+      const stats = getClipGroupStats(it);
+      return { qty: stats.clipQty, pieces: stats.remainingPieces };
     }
 
     function getClipSummary(it) {
@@ -1546,31 +1566,79 @@
 
     window.editItem = function(id) {
       const it = state.items.find(x => x.id === id); if (!it) return;
+      const isClipNow = it.usedType === "clip";
+      const currentQtyVal = isClipNow ? Math.max(1, Number(it.clipBatchQty || it.qty || 1)) : Number(it.qty || 0);
       openEditModal("تعديل صنف في المخزن / الجرد", [
         { name: "section", label: "القسم", type: "select", value: it.section || "new", options: [{ value: "new", label: "قطع جديدة" }, { value: "used", label: "استعمال أوروبي" }] },
         { name: "usedType", label: "نوع الاستعمال (إعادة تصنيف من جديد)", type: "select", value: it.usedType || "normal", options: [{ value: "normal", label: "قطعة عادية" }, { value: "clip", label: "مقدمة (10 أجزاء)" }] },
         { name: "name", label: "الاسم", value: it.name, required: true }, { name: "code", label: "الكود", value: it.code || "" }, { name: "car", label: "السيارة", value: it.car || "" },
-        { name: "qty", label: "الكمية المتاحة", type: "number", value: it.qty }, { name: "cost", label: "سعر الشراء", type: "number", value: it.cost }, { name: "sell", label: "سعر البيع", type: "number", value: it.sell }
+        { name: "qty", label: isClipNow ? "الكمية (عدد المقدمات)" : "الكمية المتاحة", type: "number", value: currentQtyVal }, { name: "cost", label: "سعر الشراء", type: "number", value: it.cost }, { name: "sell", label: "سعر البيع", type: "number", value: it.sell }
       ], (d) => {
         const nextSection = d.section === "used" ? "used" : "new";
         const nextUsedType = nextSection === "used" && d.usedType === "clip" ? "clip" : "normal";
-        it.section = nextSection;
-        it.usedType = nextUsedType;
-        if (nextUsedType === "clip" && (!Array.isArray(it.parts) || it.parts.length === 0)) {
-          it.parts = CLIP_PARTS.map((pName) => ({ name: pName, price: 0, sold: false, soldPrice: null }));
-        }
         const prevQty = Number(it.qty || 0);
         const nextQty = Math.max(0, Number(d.qty || 0));
-        it.name = d.name.trim(); it.code = d.code.trim(); it.car = d.car.trim(); it.qty = nextQty; it.cost = Number(d.cost || 0); it.sell = Number(d.sell || 0);
-        if (nextQty > prevQty) {
-          it.initialQty = Number(it.initialQty || prevQty) + (nextQty - prevQty);
-          it.initialCostTotal = Number(it.initialCostTotal || (it.cost * prevQty)) + (nextQty - prevQty) * it.cost;
-        }
-        if (it.usedType !== "clip") {
+        it.section = nextSection;
+        it.usedType = nextUsedType;
+        it.name = d.name.trim(); it.code = d.code.trim(); it.car = d.car.trim(); it.cost = Number(d.cost || 0); it.sell = Number(d.sell || 0);
+        if (nextUsedType === "clip") {
+          const baseName = normalizeClipBaseName(it.name) || it.name;
+          const partsTemplate = Array.isArray(it.parts) && it.parts.length
+            ? it.parts.map((p, idx) => ({ name: CLIP_PARTS[idx] || p.name || "جزء", price: Number(p.price || 0), sold: false, soldPrice: null }))
+            : CLIP_PARTS.map((pName) => ({ name: pName, price: 0, sold: false, soldPrice: null }));
+          const clean = normalizeClipBaseName(it.name);
+          const group = state.items.filter(x => x.usedType === "clip" && x.section === it.section && normalizeClipBaseName(x.name) === clean);
+          if (nextQty <= 0) {
+            it.clipBatchQty = 0;
+            it.qty = 0;
+            it.parts = partsTemplate.map(p => ({ ...p, sold: true }));
+            it.remainingValue = 0;
+          } else if (group.length > 1 && nextQty < group.length) {
+            const toRemove = group.filter(x => x.id !== it.id).slice(0, group.length - nextQty);
+            const removeIds = new Set(toRemove.map(x => x.id));
+            state.items = state.items.filter(x => !removeIds.has(x.id));
+            it.clipBatchQty = 1;
+            it.qty = 1;
+            it.parts = partsTemplate;
+            it.remainingValue = it.cost;
+          } else if (nextQty > group.length) {
+            const addCount = nextQty - group.length;
+            const startNum = getNextClipIndexForName(baseName, it.section);
+            const baseTs = Date.now();
+            it.clipBatchQty = 1;
+            it.qty = 1;
+            it.initialQty = 1;
+            it.initialCostTotal = it.cost;
+            it.parts = partsTemplate;
+            it.remainingValue = it.cost;
+            for (let k = 0; k < addCount; k++) {
+              const clipNum = startNum + k;
+              state.items.unshift({
+                id: "itm_" + (baseTs + k) + "_" + k,
+                createdAt: baseTs + k,
+                dateISO: new Date(baseTs + k).toISOString(),
+                section: it.section, code: it.code, usedType: "clip",
+                clipIndex: clipNum,
+                clipBatchQty: 1,
+                name: `${baseName} #${clipNum}`,
+                car: it.car, cost: it.cost, sell: it.sell,
+                initialQty: 1, initialCostTotal: it.cost, qty: 1, remainingValue: it.cost,
+                parts: partsTemplate.map(p => ({ ...p }))
+              });
+            }
+          } else {
+            it.clipBatchQty = 1;
+            it.qty = 1;
+            it.parts = partsTemplate;
+            it.remainingValue = it.cost;
+          }
+        } else {
+          it.qty = nextQty;
+          if (nextQty > prevQty) {
+            it.initialQty = Number(it.initialQty || prevQty) + (nextQty - prevQty);
+            it.initialCostTotal = Number(it.initialCostTotal || (it.cost * prevQty)) + (nextQty - prevQty) * it.cost;
+          }
           it.remainingValue = it.cost * it.qty;
-        } else if (nextQty > 0 && it.parts.every(p => p.sold)) {
-          it.parts.forEach(p => { p.sold = false; p.soldPrice = null; });
-          it.remainingValue = it.cost;
         }
         if (it.section === "new" && it.code) state.items.forEach(x => { if (x.section === "new" && (x.code || "").toLowerCase() === it.code.toLowerCase()) x.sell = it.sell; });
         saveState("edit_item"); renderAll(); showToast("تم تعديل الصنف وتصنيفه");
@@ -1755,7 +1823,7 @@
       tbody.innerHTML = rows.map(it => {
         const isClip = it.usedType === "clip";
         const clipMeta = isClip ? getClipQtyAndPieces(it) : null;
-        const availTxt = isClip ? `مقدمة (${clipMeta.pieces}/${getClipSummary(it).totalCount})` : it.qty;
+        const availTxt = isClip ? `مقدمة (${getClipSummary(it).remainingCount}/${getClipSummary(it).totalCount})` : it.qty;
         const clipQtyCell = isClip ? String(clipMeta.qty) : "-";
         const clipPiecesCell = isClip ? String(clipMeta.pieces) : "-";
         return `<tr><td>${it.section === "new" ? "جديد" : "أوروبي"}</td><td>${escapeHtml(it.code || "—")}</td><td>${escapeHtml(it.name)}</td><td>${escapeHtml(it.car || "—")}</td><td>${availTxt}</td><td>${clipQtyCell}</td><td>${clipPiecesCell}</td><td>${fmt(it.cost)}</td><td>${fmt(it.sell)}</td><td><button class="btn secondary sm" onclick="editItem('${it.id}')">تعديل</button> <button class="btn secondary sm" onclick="openItemQR('${it.id}')">QR</button></td></tr>`;
@@ -1848,8 +1916,6 @@
       document.getElementById("capTbody").innerHTML = state.capital.map(c => `<tr><td>${c.date}</td><td>${c.dir === "in" ? "دخول" : "خروج"}</td><td>${escapeHtml(c.person)}</td><td>${fmt(c.amount)}</td><td>${escapeHtml(c.note || "—")}</td><td><button class="btn secondary sm" onclick="editCapital('${c.id}')">تعديل</button> <button class="btn danger sm" onclick="deleteCapital('${c.id}')">حذف</button></td></tr>`).join("") || `<tr><td colspan="6" style="text-align:center;color:var(--muted);">لا توجد حركات</td></tr>`;
     }
 
-
-    // --- الحساب المصرفي ---
     document.getElementById("bankProfileForm")?.addEventListener("submit", (e) => {
       e.preventDefault();
       state.bank.name = document.getElementById("bankName").value.trim();
@@ -1896,7 +1962,6 @@
       if (tb) tb.innerHTML = txs.map(t => `<tr><td>${escapeHtml(t.date)}</td><td>${t.dir === "in" ? "إيداع (صبيت)" : "خصم (طلعت)"}</td><td>${escapeHtml(t.party || "—")}</td><td>${fmt(t.amount)}</td><td>${escapeHtml(t.note || "—")}</td><td><button class="btn danger sm" onclick="deleteBankTx('${t.id}')">حذف</button></td></tr>`).join("") || `<tr><td colspan="6" style="text-align:center;color:var(--muted);">لا توجد حركات مصرفية</td></tr>`;
     }
 
-    // --- استلام النقود من العامل وتسكير العهدة ---
     function getOpenHandoverSales() {
       return (state.sales || []).filter(s => !s.refunded && !s.handedOver);
     }
@@ -1950,7 +2015,6 @@
     window.addEventListener("online", updateNetStatus); window.addEventListener("offline", updateNetStatus);
     updateNetStatus(); if (session) bootApp();
 
-    // حل مشكلة الكاش و Service Worker: تحديث فوري وإعادة تحميل مرة واحدة فقط عند وجود نسخة جديدة
     if ("serviceWorker" in navigator) {
       let swReloading = false;
       navigator.serviceWorker.addEventListener("controllerchange", () => {
