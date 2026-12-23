@@ -168,6 +168,7 @@
       <button class="nav-btn staff-only" data-page="sales-report">المبيعات</button>
       <button class="nav-btn staff-only" data-page="sales">المبيعات والاسترجاع</button>
       <button class="nav-btn admin-only" data-page="add-item">إضافة القطع</button>
+      <button class="nav-btn admin-only" data-page="warehouse">المخزن</button>
       <button class="nav-btn admin-only" data-page="inventory">الجرد</button>
       <button class="nav-btn admin-only" data-page="customers">حسابات العملاء</button>
       <button class="nav-btn admin-only" data-page="staff">إدارة المستخدمين</button>
@@ -403,6 +404,32 @@
           <div id="clipPartsEditor" class="hidden" style="margin-top:16px;">
             <h3>توزيع أسعار أجزاء المقدمة (10 أجزاء — اختياري)</h3>
             <div class="parts-grid" id="clipPartsInputs"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4b. المخزن (مستقل عن الجرد) -->
+      <section id="page-warehouse" class="page admin-only">
+        <div class="grid-kpis" id="whKpis"></div>
+        <div class="card">
+          <h2>المخزن</h2>
+          <div class="form-grid" style="margin-bottom:12px;">
+            <div class="field"><label>بحث (اسم / كود / سيارة)</label><input id="whSearch" /></div>
+            <div class="field">
+              <label>القسم</label>
+              <select id="whFilterSec"><option value="all">الكل</option><option value="new">قطع جديدة</option><option value="used">استعمال أوروبي</option></select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>القسم</th><th>الكود</th><th>الاسم</th><th>الموديل</th><th>المتوفر</th>
+                  <th>سعر الشراء</th><th>سعر البيع</th><th>إجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="whTbody"></tbody>
+            </table>
           </div>
         </div>
       </section>
@@ -658,6 +685,158 @@
     const STORAGE_KEY = "sahiri_pos_v9_state";
     const SESSION_KEY = "sahiri_pos_v9_session";
 
+    function buildSeedItems() {
+      const raw = [
+        ["7","مقدمة سوناتا 07","2007",2,1350,1650],
+        ["9","مقدمة ازيرا 09","2009",3,1100,1500],
+        ["12","مقدمة سوناتا 012 اولي","2012",1,1500,1900],
+        ["012","مقدمة سوناتا 012 ثانية","2012",1,1100,1500],
+        ["07","مقدمة ازيرا 07","2007",2,1000,1400],
+        ["09","مقدمة سوناتا 09","2009",1,2100,2500],
+        ["8","مقدمة افانتي 08","2008",2,2500,2900],
+        ["19","مقدمة لوتز 09","2009",1,3500,3900],
+        ["10","مقدمة جينسس 010","2010",1,2400,2800],
+        ["08","مقدمة سنتافي 08","2008",1,1500,1900],
+        ["010","مقدمة فورتي 010","2010",1,3000,3400],
+        ["88","مقدمة اسبورتاج 07","2007",1,1200,1600],
+        ["99","مقدمة اسبورتاج 09","2009",1,1300,1700],
+        ["77","مقدمة ريو 07","2007",1,2000,2400],
+        ["70","مقدمة كارنز 07","2007",1,1000,1400],
+        ["67","مقدمة توسان 07","2007",1,1350,1700],
+        ["ك","كريك صغير","****",3,90,110],
+        ["كك","كريك متوسط","**",3,90,130],
+        ["ككك","كريك كبير","***",4,90,150],
+        ["كككك","كوفني امامي","***",17,250,330],
+        ["م","مرايا","**",130,65,100],
+        ["777","بروانطي امامي سوناتا 07","2007",2,150,200],
+        ["HD01-18005","فلاطوري سوناتا سيرّية 07","2007",2,112,160],
+        ["HD01-49055","واقي محرك سوناتا 09","2009",2,90,140],
+        ["HD01-49045","صدر سوناتا 07","2007",2,310,380],
+        ["HD01-18001","فنار سوناتا 07 محليّة","2007",4,250,300],
+        ["HD01-18002-1","سطب سوناتا 07 ثابت","2007",2,140,180],
+        ["HD01-18007","مراية جانبية سوناتا 07","2007",2,120,150],
+        ["999","بروانطي امامي سوناتا 09","2009",2,215,260],
+        ["HD01-49005","فلاطوري سوناتا سيرّية 09","2009",2,135,200],
+        ["HD01-490455","صدر سوناتا 09","2009",2,320,400],
+        ["HD01-49001-W","فنار سوناتا 09 ابيض","2009",2,230,280],
+        ["HD01-49002-1","اسطب سوناتا 09 ثابت","2009",2,200,250],
+        ["HD01-56008","بروانطي امامي لنترا 012","2012",2,160,210],
+        ["56056","واقي محرك بروانطي لنترا 012","2012",1,45,90],
+        ["GT-86811+812-","واقي قومة امامي لنترا 012","2012",4,45,60],
+        ["HD01-56001-Y","فنار لنترا 2012 امريكي","2012",2,235,280],
+        ["HD01-56002-1","اسطب لنترا 012 ثابت","2012",2,120,150],
+        ["HD01-56014","مسكره لنترا 012","2012",2,100,140],
+        ["H01-56007","مراية لنترا 012 فليتشه يمين","2012",1,140,170],
+        ["3L500","مسكره ازيرا 09 كروم كامل","2009",2,200,240],
+        ["03-41008","بروانطي امامي كيا ابتما 09","2009",2,300,350],
+        ["HD03-41021-01","واقي قومة امامي كيا ابتما 09","2009",2,37,60],
+        ["HD03-41005","فلاطوري كيا ابتما 09 سيرّية","2009",2,140,200],
+        ["HD03-41045","صدر كيا ابتما 09","2009",2,410,500],
+        ["HD03-41001-W","فنار كيا ابتما 09 ابيض","2009",2,300,340],
+        ["HD01-35008","بروانطي امامي لنترا 07","2007",2,160,200],
+        ["HD01-35014","مسكره لنترا 07","2007",2,90,130],
+        ["HD01-35007","مراية جانبية لنترا 07","2007",2,120,150],
+        ["HD03-41002-1RED","سطب ثابت ابتما 09 امريكي","2009",4,206,280],
+        ["HD01-35002-2US","سطب ثابت لنترا 07 امريكي","2007",2,92,130],
+        ["HD01-35002-2","اسطب ثابت لنترا 07 محلي","2007",2,92,130],
+        ["HD03-34002-1","سطب كيا سيراتو 011","2011",2,103,140],
+        ["HD03-61002-1","اسطب كيا سيراتو 013 ثابت","2013",2,146,180],
+        ["HD01-55008-1","بروانطي امامي اكسنت 012","2012",2,157,210],
+        ["HD03-61045","صدر سيراتو 013","2013",2,300,360],
+        ["HD03-41005*","فلاطوري ابتما 09 سيرّية","2009",1,141,200],
+        ["HD03-34005","فلاطوري سيراتو 011 سيرّية","2011",1,119,150],
+        ["HD03-61005","فلاطوري سيراتو 013 سيرّية","2013",1,146,180],
+        ["HD01-AZR06-05","فلاطوري ازيرا 07 سيرّية","2007",1,215,250],
+        ["HD01-55005","فلاطوري اكسنت 2012 سيرّية","2012",1,130,180],
+        ["HD01-35005","فلاطوري لنترا 07 سيرّية","2007",3,120,180],
+        ["HD01-56005","فلاطوري لنترا 012 سيرّية","2012",1,119,160],
+        ["HD01-57005","فلاطوري سنتافي 010 سيرّية","2010",1,125,160],
+        ["HD03-50001-B","فنار ابتما 07 مكحل","2007",2,308,350],
+        ["03-52001","فنار ابتما 014 ابيض","2014",2,378,430],
+        ["HD03-34001-Y","فنار سيراتو 011 اصفر","2011",2,189,230],
+        ["HD03-6100-LED-1Y","فنار سيراتو 013 ليد امريكي","2013",2,702,750],
+        ["HD03-61001","فنار سيراتو 013 محلي","2013",2,308,360],
+        ["HD01-55001-1-M-W","فنار اكسنت 012 ابيض","2012",2,227,270],
+        ["HD01-35001","فنار لنترا 07 محلي","2007",2,189,230],
+        ["HD01-56001-M-W","فنار لنترا 012 محلي","2012",2,227,270],
+        ["HD01-70001-JE-Y","فنار لنترا 014 امريكي","2014",2,260,300],
+        ["HD01-51001-Y","فنار سوناتا 012 امريكي","2012",2,265,300],
+        ["HD03-50021-01","واقي قومة امامي ابتما 07","2007",4,38,60],
+        ["HD03-41021-01*","واقي قومة امامي ابتما 09","2009",4,38,60],
+        ["811-812-1M000","واقي قومة امامي سيراتو 011","2011",4,38,60],
+        ["HD03-48021-01","واقي قومة امامي سيرينتو 015","2015",4,53,70],
+        ["HD01-AZR-12","واقي قومة امامي ازيرا 013","2013",4,52,70],
+        ["811-812-2H000","واقي قومة امامي لنترا 07","2007",4,33,60],
+        ["811-812-3X700","واقي قومة امامي لنترا 014","2014",4,49,70],
+        ["GT-86811+812-3K00","واقي قومة امامي سوناتا 07","2007",4,42,60],
+        ["GT-86811+812-3K500","واقي قومة امامي سوناتا 09","2009",4,42,60],
+        ["HD01-51055","واقي محرك سوناتا 012","2012",2,81,110],
+        ["HD03-2056","واقي محرك ابتما 07","2007",2,92,130],
+        ["HD03-48055-1","واقي محرك سيرينتو 015","2015",2,130,160],
+        ["HD01-57056","واقي محرك سنتافي 010","2010",2,135,165],
+        ["HD01-49055*","واقي محرك سوناتا 09","2009",2,92,140],
+        ["HD01-56008-05","مثبت بروانطي امامي لنترا 012","2012",1,33,50],
+        ["HD01-70008-08","مثبت بروانطي سفلي لنترا 014","2014",1,27,50],
+        ["HD03-34014","مسكره سيراتو 011","2011",1,86,120],
+        ["HD03-61014","مسكره سيراتو 013","2013",2,103,140],
+        ["HD01-35014*","مسكره لنترا 07","2007",1,92,130],
+        ["HD01-56014*","مسكره لنترا 012","2012",1,81,140],
+        ["HD01-70014","مسكره لنترا 014","2014",2,75,110],
+        ["HD03-61008","بروانطي امامي سيراتو 013","2013",2,179,230],
+        ["HD01-70008-1","بروانطي امامي لنترا 014","2014",2,173,230],
+        ["HD01-49014","مسكره سوناتا 09","2009",1,103,140],
+        ["HD03-8002-2","سطب سيراتو 07","2007",2,168,220],
+        ["HD03-8001-1","فنار سيراتو 07 ابيض","2007",2,179,230],
+        ["HD03-8001-1B","فنار سيراتو 07 اكحل","2007",2,179,230],
+        ["HD11-44008","بروانطي امامي سامسونق sm3 04","2004",1,238,280],
+        ["86511-2F500","بروانطي امامي سيراتو 07","2007",1,157,200],
+        ["HD03-8005-2","فلاطوري سيراتو 07 سيرّية","2007",1,112,150],
+        ["811-812-2F000","واقي قومة سيراتو 07","2007",4,35,55],
+        ["82651-3S000","يد امامية خارجية سوناتا 012","2012",4,26,50],
+        ["82651-2F500","يد امامية خارجية سيراتو 07","2007",4,16,30],
+        ["82651-3K000","يد امامية خارجية سوناتا 07","2007",4,20,40],
+        ["82651-3K500","يد امامية خارجية سوناتا 09 كروم","2009",4,33,50],
+        ["HQ01-43002","اسطب ثابت سوناتا 012","2012",2,140,180],
+        ["HQ02-12008","بروانطي امامي ابتما 012","2012",2,190,240],
+        ["01-3S00-","واقي محرك سوناتا 012 سيرّية","2012",2,201,240],
+        ["64101-3X000","صدر لنترا 012","2012",2,275,340],
+        ["HD03-52002-01","اسطب ابتما كوري 2015","2015",2,227,320],
+        ["HD03-29002-3","سطب سبورتاج 2009","2009",2,155,220],
+        ["HD03-8002","سطب سيراتو 2005","2005",2,157,200],
+        ["HD01-21002","سطب توسان 2007","2007",2,125,180],
+        ["HD03-8008-1","بروانطي امامي سيراتو 2007","2007",1,165,220],
+        ["64101-2G000","صدر ابتما 2007","2007",2,495,560],
+        ["HD03-410450","صدر ابتما 2009","2009",2,435,500],
+        ["64101-3K000","صدر سوناتا 2007","2007",2,330,380],
+        ["HD03-410051","فلاطوري ابتما 2009 سيرّية","2009",2,155,200],
+        ["HD03-52005-LED","فلاطوري ابتما 2014 ليد سيرّية","2014",1,435,550],
+        ["HD03-41001-Y","فنار ابتما 2009 فليتشه صفراء","2009",2,325,420],
+        ["HD08-8001","فنار سيراتو 2005","2005",4,180,240],
+        ["HD03-46001","فنار سيرينتو 2012 فليتشه صفراء","2012",2,525,650],
+        ["82610-3K020","يد داخلية امامية سوناتا 2007","2007",4,20,30],
+        ["82620-3K520","يد داخلية امامية سوناتا 2009","2009",2,26,36],
+        ["82610-2F010","يد داخلية سيراتو 2007","2007",8,15,25]
+      ];
+      const baseTs = Date.now() - raw.length * 1000;
+      return raw.map(([code, name, car, qty, cost, sell], idx) => ({
+        id: "itm_seed_" + (idx + 1),
+        createdAt: baseTs + idx * 1000,
+        dateISO: new Date(baseTs + idx * 1000).toISOString(),
+        section: "new",
+        code,
+        usedType: "normal",
+        name,
+        car,
+        cost,
+        sell,
+        initialQty: qty,
+        initialCostTotal: cost * qty,
+        qty,
+        remainingValue: cost * qty,
+        parts: []
+      }));
+    }
+
     function defaultState() {
       return {
         rev: 1, updatedAt: Date.now(),
@@ -666,7 +845,7 @@
         sync: { projectId: "", docId: "main_state", auto: true },
         worker: { name: "العامل الرئيسي", phone: "", baseSalary: 0, monthlyRent: 0 },
         closings: [],
-        items: [], sales: [], expenses: [], capital: [], auditLog: [], queue: []
+        items: buildSeedItems(), sales: [], expenses: [], capital: [], auditLog: [], queue: []
       };
     }
 
@@ -681,18 +860,23 @@
 
     function loadState() {
       try {
-        const parsed = { ...defaultState(), ...JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") };
+        const rawStored = localStorage.getItem(STORAGE_KEY);
+        const parsed = { ...defaultState(), ...JSON.parse(rawStored || "{}") };
         parsed.sync = { ...defaultState().sync, ...(parsed.sync || {}), auto: parsed.sync?.auto !== false };
         parsed.worker = { ...defaultState().worker, ...(parsed.worker || {}) };
-        parsed.items = (Array.isArray(parsed.items) ? parsed.items : []).map(item => {
-          if (item?.usedType === "clip" && Array.isArray(item.parts)) {
-            item.parts = item.parts.map((part, index) => ({
-              ...part,
-              name: CLIP_PARTS[index] || part.name || "جزء"
-            }));
-          }
-          return item;
-        });
+        if (!rawStored || !Array.isArray(parsed.items) || parsed.items.length === 0) {
+          parsed.items = buildSeedItems();
+        } else {
+          parsed.items = parsed.items.map(item => {
+            if (item?.usedType === "clip" && Array.isArray(item.parts)) {
+              item.parts = item.parts.map((part, index) => ({
+                ...part,
+                name: CLIP_PARTS[index] || part.name || "جزء"
+              }));
+            }
+            return item;
+          });
+        }
         return parsed;
       } catch { return defaultState(); }
     }
@@ -841,7 +1025,7 @@
       renderClipPartInputs(); syncAddSectionUI(); renderAll(); pullFromFirestore();
     }
 
-    const pageTitles = { pos: "البيع السريع", "sales-report": "المبيعات", sales: "المبيعات والاسترجاع", "add-item": "إضافة القطع", inventory: "الجرد التفصيلي", customers: "حسابات العملاء", staff: "إدارة المستخدمين", expenses: "المصروفات والمسحوبات", payroll: "مرتب العامل وإيجار المبنى", capital: "رأس المال", audit: "سجل حركة المنظومة", settings: "الإعدادات والمزامنة" };
+    const pageTitles = { pos: "البيع السريع", "sales-report": "المبيعات", sales: "المبيعات والاسترجاع", "add-item": "إضافة القطع", warehouse: "المخزن", inventory: "الجرد التفصيلي", customers: "حسابات العملاء", staff: "إدارة المستخدمين", expenses: "المصروفات والمسحوبات", payroll: "مرتب العامل وإيجار المبنى", capital: "رأس المال", audit: "سجل حركة المنظومة", settings: "الإعدادات والمزامنة" };
     document.querySelectorAll(".nav-btn[data-page]").forEach(btn => {
       btn.addEventListener("click", () => {
         const target = btn.dataset.page;
@@ -1346,6 +1530,7 @@
       }
     });
     document.getElementById("syncNowBtn").addEventListener("click", syncToFirestore);
+    document.getElementById("whSearch").addEventListener("input", renderWarehouseTable); document.getElementById("whFilterSec").addEventListener("change", renderWarehouseTable);
     document.getElementById("invSearch").addEventListener("input", renderInventoryTable); document.getElementById("invFilterSec").addEventListener("change", renderInventoryTable);
     document.getElementById("srSearch").addEventListener("input", renderSalesReport); document.getElementById("srSec").addEventListener("change", renderSalesReport); document.getElementById("srStatus").addEventListener("change", renderSalesReport);
     ["srPeriod", "srDay", "srMonth"].forEach(id => document.getElementById(id).addEventListener("change", renderSalesReport));
@@ -1377,16 +1562,31 @@
     }
 
     function renderAll() {
-      populateCustomerSelect(); renderCustomers(); renderStaff(); renderPosSearch(); renderInventoryTable(); renderSalesReport(); renderSalesTable(); renderExpenses(); renderPayroll(); renderCapital(); renderKpis(); renderAuditLog(); renderLowStockAlert();
+      populateCustomerSelect(); renderCustomers(); renderStaff(); renderPosSearch(); renderWarehouseTable(); renderInventoryTable(); renderSalesReport(); renderSalesTable(); renderExpenses(); renderPayroll(); renderCapital(); renderKpis(); renderAuditLog(); renderLowStockAlert();
       document.getElementById("fsProjectId").value = state.sync.projectId || ""; document.getElementById("fsDocId").value = state.sync.docId || "main_state"; document.getElementById("fsAutoSync").value = state.sync.auto ? "1" : "0";
       document.getElementById("adminPassInput").value = state.auth.admin; document.getElementById("sellerPassInput").value = state.auth.seller; updateQueueBadge();
     }
 
     function renderKpis() {
       const f = computeFinancials(), isAdmin = session?.role === "admin";
+      const totalUnits = state.items.reduce((a, b) => a + (b.usedType === "clip" ? getClipSummary(b).remainingCount : Number(b.qty || 0)), 0);
+      const whKpis = document.getElementById("whKpis");
+      if (whKpis) whKpis.innerHTML = `<div class="kpi"><small>عدد الأصناف في المخزن</small><strong>${state.items.length}</strong></div><div class="kpi"><small>إجمالي الوحدات المتوفرة</small><strong>${totalUnits}</strong></div><div class="kpi"><small>تكلفة المخزون (شراء)</small><strong>${fmt(f.invCostNow)}</strong></div><div class="kpi"><small>قيمة المخزون (بيع)</small><strong>${fmt(f.invSellNow)}</strong></div>`;
       document.getElementById("posKpis").innerHTML = `<div class="kpi"><small>مبيعات مكتملة</small><strong>${fmt(f.salesTotal)}</strong></div>${isAdmin ? `<div class="kpi"><small>صافي الربح</small><strong class="${f.profitTotal < 0 ? "neg" : "pos"}">${fmt(f.profitTotal)}</strong></div>` : ""}<div class="kpi"><small>إجمالي المصروفات</small><strong>${fmt(f.expTotal)}</strong></div>`;
       document.getElementById("salesReportKpis").innerHTML = `<div class="kpi"><small>إجمالي المبيعات المكتملة</small><strong class="pos">${fmt(f.salesTotal)}</strong></div><div class="kpi"><small>عدد الفواتير المكتملة</small><strong>${f.validSalesCount}</strong></div><div class="kpi"><small>إجمالي المسترجع</small><strong class="neg">${fmt(f.refundedTotal)}</strong></div>${isAdmin ? `<div class="kpi"><small>صافي الربح</small><strong class="${f.profitTotal < 0 ? "neg" : "pos"}">${fmt(f.profitTotal)}</strong></div>` : ""}`;
       document.getElementById("invKpis").innerHTML = `<div class="kpi"><small>الفلوس المتاحة حالياً (تقديري)</small><strong class="${f.cashOnHand < 0 ? "neg" : "pos"}">${fmt(f.cashOnHand)}</strong></div><div class="kpi"><small>تكلفة المخزون الحالي (شراء)</small><strong>${fmt(f.invCostNow)}</strong></div><div class="kpi"><small>إجمالي مشتريات سابقة/حالية</small><strong>${fmt(f.invPurchaseHistory)}</strong></div><div class="kpi"><small>قيمة المخزون بسعر البيع</small><strong>${fmt(f.invSellNow)}</strong></div><div class="kpi"><small>المباع فعلياً (إيراد / شراء)</small><strong>${fmt(f.salesTotal)} / ${fmt(f.soldCostTotal)}</strong></div>`;
+    }
+
+    function renderWarehouseTable() {
+      const q = (document.getElementById("whSearch")?.value || "").trim().toLowerCase(), sec = document.getElementById("whFilterSec")?.value || "all";
+      const rows = state.items.filter(it => (sec === "all" || it.section === sec) && (!q || (it.name || "").toLowerCase().includes(q) || (it.code || "").toLowerCase().includes(q) || (it.car || "").toLowerCase().includes(q)));
+      const tbody = document.getElementById("whTbody");
+      if (!tbody) return;
+      tbody.innerHTML = rows.map(it => {
+        const isClip = it.usedType === "clip";
+        const availTxt = isClip ? `مقدمة (${getClipSummary(it).remainingCount}/${getClipSummary(it).totalCount})` : it.qty;
+        return `<tr><td>${it.section === "new" ? "جديد" : "أوروبي"}</td><td>${escapeHtml(it.code || "—")}</td><td>${escapeHtml(it.name)}</td><td>${escapeHtml(it.car || "—")}</td><td>${availTxt}</td><td>${fmt(it.cost)}</td><td>${fmt(it.sell)}</td><td><button class="btn secondary sm" onclick="editItem('${it.id}')">تعديل</button> <button class="btn secondary sm" onclick="openItemQR('${it.id}')">QR</button></td></tr>`;
+      }).join("") || `<tr><td colspan="8" style="text-align:center;color:var(--muted);">لا توجد قطع في المخزن</td></tr>`;
     }
 
     function saleTimestamp(sale) {
