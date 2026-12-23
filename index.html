@@ -1769,13 +1769,40 @@
     document.getElementById("auditSearch").addEventListener("input", renderAuditLog);
     document.getElementById("auditLimit").addEventListener("change", renderAuditLog);
 
+    function computeItemSellNow(it) {
+      if (it.usedType === "clip") {
+        const parts = Array.isArray(it.parts) ? it.parts : [];
+        const listedTotal = parts.reduce((s, p) => s + Number(p.price || 0), 0);
+        if (listedTotal > 0) {
+          return parts.filter(p => !p.sold).reduce((s, p) => s + Number(p.price || 0), 0);
+        }
+        const totalCount = parts.length || CLIP_PARTS.length;
+        const remainingCount = parts.filter(p => !p.sold).length;
+        return totalCount > 0 ? Number(it.sell || 0) * (remainingCount / totalCount) : 0;
+      }
+      return Number(it.sell || 0) * Number(it.qty || 0);
+    }
+
+    function computeItemSellAll(it) {
+      if (it.usedType === "clip") {
+        const parts = Array.isArray(it.parts) ? it.parts : [];
+        const listedTotal = parts.reduce((s, p) => s + Number(p.price || 0), 0);
+        return listedTotal > 0 ? listedTotal : Number(it.sell || 0);
+      }
+      const origQty = Number(it.initialQty ?? it.qty ?? 0);
+      return Number(it.sell || 0) * origQty;
+    }
+
     function computeFinancials() {
       const validSales = state.sales.filter(s => !s.refunded), salesTotal = validSales.reduce((a, b) => a + b.total, 0), soldCostTotal = validSales.reduce((a, b) => a + (b.costAllocated || 0), 0), profitTotal = validSales.reduce((a, b) => a + (b.profit || 0), 0), refundedTotal = state.sales.filter(s => s.refunded).reduce((a, b) => a + b.total, 0);
       const expTotal = state.expenses.reduce((a, b) => a + b.amount, 0), capIn = state.capital.filter(c => c.dir === "in").reduce((a, b) => a + b.amount, 0), capOut = state.capital.filter(c => c.dir === "out").reduce((a, b) => a + b.amount, 0), netCapital = capIn - capOut;
-      const invCostNow = state.items.reduce((a, b) => a + (b.usedType === "clip" ? b.remainingValue : b.cost * b.qty), 0), invPurchaseHistory = state.items.reduce((a, b) => a + (b.initialCostTotal ?? (b.usedType === "clip" ? b.cost : b.cost * b.qty)), 0), invSellNow = state.items.reduce((a, b) => b.usedType === "clip" ? a + b.parts.filter(p => !p.sold).reduce((s, p) => s + Number(p.price || 0), 0) : a + (b.sell * b.qty), 0);
-      const totalPurchaseWithSold = invCostNow + soldCostTotal;
-      const totalSellWithSold = invSellNow + salesTotal;
-      return { validSalesCount: validSales.length, salesTotal, refundedTotal, soldCostTotal, profitTotal, expTotal, netCapital, invCostNow, invPurchaseHistory, invSellNow, totalPurchaseWithSold, totalSellWithSold, cashOnHand: netCapital + salesTotal - expTotal };
+      const invCostNow = state.items.reduce((a, b) => a + (b.usedType === "clip" ? Number(b.remainingValue || 0) : Number(b.cost || 0) * Number(b.qty || 0)), 0);
+      const invPurchaseHistory = state.items.reduce((a, b) => a + (b.initialCostTotal ?? (b.usedType === "clip" ? Number(b.cost || 0) : Number(b.cost || 0) * Number(b.qty || 0))), 0);
+      const invSellNow = state.items.reduce((a, b) => a + computeItemSellNow(b), 0);
+      const invSellHistory = state.items.reduce((a, b) => a + computeItemSellAll(b), 0);
+      const totalPurchaseWithSold = invPurchaseHistory;
+      const totalSellWithSold = invSellHistory;
+      return { validSalesCount: validSales.length, salesTotal, refundedTotal, soldCostTotal, profitTotal, expTotal, netCapital, invCostNow, invPurchaseHistory, invSellNow, invSellHistory, totalPurchaseWithSold, totalSellWithSold, cashOnHand: netCapital + salesTotal - expTotal };
     }
 
     function getLowStockItems() {
@@ -1804,10 +1831,10 @@
       const f = computeFinancials(), isAdmin = session?.role === "admin";
       const totalUnits = state.items.reduce((a, b) => a + (b.usedType === "clip" ? getClipSummary(b).remainingCount : Number(b.qty || 0)), 0);
       const whKpis = document.getElementById("whKpis");
-      if (whKpis) whKpis.innerHTML = `<div class="kpi"><small>عدد الأصناف في المخزن</small><strong>${state.items.length}</strong></div><div class="kpi"><small>إجمالي الوحدات المتوفرة</small><strong>${totalUnits}</strong></div><div class="kpi"><small>تكلفة المخزون (شراء)</small><strong>${fmt(f.invCostNow)}</strong></div><div class="kpi"><small>قيمة المخزون (بيع)</small><strong>${fmt(f.invSellNow)}</strong></div>`;
+      if (whKpis) whKpis.innerHTML = `<div class="kpi"><small>عدد الأصناف في المخزن</small><strong>${state.items.length}</strong></div><div class="kpi"><small>إجمالي الوحدات المتوفرة</small><strong>${totalUnits}</strong></div><div class="kpi"><small>تكلفة المخزون المتبقي (شراء)</small><strong>${fmt(f.invCostNow)}</strong></div><div class="kpi"><small>قيمة المخزون المتبقي (بيع)</small><strong>${fmt(f.invSellNow)}</strong></div><div class="kpi"><small>قيمة المخزن بالشراء (الكل بدون حساب المبيعات)</small><strong>${fmt(f.invPurchaseHistory)}</strong></div><div class="kpi"><small>قيمة المخزن بالبيع (الكل بدون حساب المبيعات)</small><strong>${fmt(f.invSellHistory)}</strong></div>`;
       document.getElementById("posKpis").innerHTML = `<div class="kpi"><small>مبيعات مكتملة</small><strong>${fmt(f.salesTotal)}</strong></div>${isAdmin ? `<div class="kpi"><small>صافي الربح</small><strong class="${f.profitTotal < 0 ? "neg" : "pos"}">${fmt(f.profitTotal)}</strong></div>` : ""}<div class="kpi"><small>إجمالي المصروفات</small><strong>${fmt(f.expTotal)}</strong></div>`;
       document.getElementById("salesReportKpis").innerHTML = `<div class="kpi"><small>إجمالي المبيعات المكتملة</small><strong class="pos">${fmt(f.salesTotal)}</strong></div><div class="kpi"><small>عدد الفواتير المكتملة</small><strong>${f.validSalesCount}</strong></div><div class="kpi"><small>إجمالي المسترجع</small><strong class="neg">${fmt(f.refundedTotal)}</strong></div>${isAdmin ? `<div class="kpi"><small>صافي الربح</small><strong class="${f.profitTotal < 0 ? "neg" : "pos"}">${fmt(f.profitTotal)}</strong></div>` : ""}`;
-      document.getElementById("invKpis").innerHTML = `<div class="kpi"><small>قيمة المخزن بالشراء (شامل المباع)</small><strong>${fmt(f.totalPurchaseWithSold)}</strong></div><div class="kpi"><small>قيمة المخزن بالبيع (شامل المباع)</small><strong>${fmt(f.totalSellWithSold)}</strong></div><div class="kpi"><small>تكلفة المخزون الحالي (شراء)</small><strong>${fmt(f.invCostNow)}</strong></div><div class="kpi"><small>قيمة المتبقي بسعر البيع</small><strong>${fmt(f.invSellNow)}</strong></div><div class="kpi"><small>المباع فعلياً (إيراد / شراء)</small><strong>${fmt(f.salesTotal)} / ${fmt(f.soldCostTotal)}</strong></div><div class="kpi"><small>صافي الربح المحقق</small><strong class="${f.profitTotal < 0 ? "neg" : "pos"}">${fmt(f.profitTotal)}</strong></div>`;
+      document.getElementById("invKpis").innerHTML = `<div class="kpi"><small>قيمة المخزن بالشراء (الكل بدون حساب المبيعات)</small><strong>${fmt(f.invPurchaseHistory)}</strong></div><div class="kpi"><small>قيمة المخزن بالبيع (الكل بدون حساب المبيعات)</small><strong>${fmt(f.invSellHistory)}</strong></div><div class="kpi"><small>تكلفة المخزون الحالي (شراء)</small><strong>${fmt(f.invCostNow)}</strong></div><div class="kpi"><small>قيمة المتبقي بسعر البيع</small><strong>${fmt(f.invSellNow)}</strong></div><div class="kpi"><small>المباع فعلياً (إيراد / شراء)</small><strong>${fmt(f.salesTotal)} / ${fmt(f.soldCostTotal)}</strong></div><div class="kpi"><small>صافي الربح المحقق</small><strong class="${f.profitTotal < 0 ? "neg" : "pos"}">${fmt(f.profitTotal)}</strong></div>`;
     }
 
     function renderWarehouseTable() {
@@ -1882,7 +1909,7 @@
           ? (clipSum.allSold
               ? `${fmt(clipSum.soldTotal)}${clipSum.surplus > 0 ? ` (الزائد: ${fmt(clipSum.surplus)})` : ""}`
               : fmt(it.parts.filter(p => !p.sold).reduce((s, p) => s + Number(p.price || 0), 0)))
-          : fmt(it.sell * it.qty);
+          : fmt(Number(it.sell || 0) * Number(it.qty || 0));
         return `<tr><td>${it.section === "new" ? "جديد" : "أوروبي"}</td><td>${escapeHtml(it.code || "—")}</td><td>${escapeHtml(it.name)}</td><td>${escapeHtml(it.car || "—")}</td><td>${availTxt}</td><td>${fmt(it.cost)}</td><td>${fmt(batchCost)}</td><td>${fmt(it.sell)}</td><td>${sellVal}</td><td><button class="btn secondary sm" onclick="editItem('${it.id}')">تعديل</button> <button class="btn secondary sm" onclick="openItemQR('${it.id}')">QR</button> <button class="btn danger sm" onclick="deleteItem('${it.id}')">حذف</button></td></tr>`;
       }).join("") || `<tr><td colspan="10" style="text-align:center;color:var(--muted);">لا توجد أصناف</td></tr>`;
     }
