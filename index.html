@@ -205,7 +205,6 @@
 
       <!-- 1. البيع السريع -->
       <section id="page-pos" class="page active">
-        <div class="grid-kpis staff-only" id="posKpis"></div>
         <div id="posLowStockAlert" class="alert-warn hidden staff-only" role="status"></div>
 
         <!-- شريط البيع الثابت في الأعلى -->
@@ -1843,7 +1842,6 @@
       const totalUnits = state.items.reduce((a, b) => a + (b.usedType === "clip" ? getClipSummary(b).remainingCount : Number(b.qty || 0)), 0);
       const whKpis = document.getElementById("whKpis");
       if (whKpis) whKpis.innerHTML = `<div class="kpi"><small>عدد الأصناف في المخزن</small><strong>${state.items.length}</strong></div><div class="kpi"><small>إجمالي الوحدات المتوفرة</small><strong>${totalUnits}</strong></div><div class="kpi"><small>تكلفة المخزون المتبقي (شراء)</small><strong>${fmt(f.invCostNow)}</strong></div><div class="kpi"><small>قيمة المخزون المتبقي (بيع)</small><strong>${fmt(f.invSellNow)}</strong></div><div class="kpi"><small>قيمة المخزن بالشراء (الكل بدون حساب المبيعات)</small><strong>${fmt(f.invPurchaseHistory)}</strong></div><div class="kpi"><small>قيمة المخزن بالبيع (الكل بدون حساب المبيعات)</small><strong>${fmt(f.invSellHistory)}</strong></div>`;
-      document.getElementById("posKpis").innerHTML = `<div class="kpi"><small>مبيعات مكتملة</small><strong>${fmt(f.salesTotal)}</strong></div>${isAdmin ? `<div class="kpi"><small>صافي الربح</small><strong class="${f.profitTotal < 0 ? "neg" : "pos"}">${fmt(f.profitTotal)}</strong></div>` : ""}<div class="kpi"><small>إجمالي المصروفات</small><strong>${fmt(f.expTotal)}</strong></div>`;
       document.getElementById("salesReportKpis").innerHTML = `<div class="kpi"><small>إجمالي المبيعات المكتملة</small><strong class="pos">${fmt(f.salesTotal)}</strong></div><div class="kpi"><small>عدد الفواتير المكتملة</small><strong>${f.validSalesCount}</strong></div><div class="kpi"><small>إجمالي المسترجع</small><strong class="neg">${fmt(f.refundedTotal)}</strong></div>${isAdmin ? `<div class="kpi"><small>صافي الربح</small><strong class="${f.profitTotal < 0 ? "neg" : "pos"}">${fmt(f.profitTotal)}</strong></div>` : ""}`;
       document.getElementById("invKpis").innerHTML = `<div class="kpi"><small>قيمة المخزن بالشراء (الكل بدون حساب المبيعات)</small><strong>${fmt(f.invPurchaseHistory)}</strong></div><div class="kpi"><small>قيمة المخزن بالبيع (الكل بدون حساب المبيعات)</small><strong>${fmt(f.invSellHistory)}</strong></div><div class="kpi"><small>تكلفة المخزون الحالي (شراء)</small><strong>${fmt(f.invCostNow)}</strong></div><div class="kpi"><small>قيمة المتبقي بسعر البيع</small><strong>${fmt(f.invSellNow)}</strong></div><div class="kpi"><small>المباع فعلياً (إيراد / شراء)</small><strong>${fmt(f.salesTotal)} / ${fmt(f.soldCostTotal)}</strong></div><div class="kpi"><small>صافي الربح المحقق</small><strong class="${f.profitTotal < 0 ? "neg" : "pos"}">${fmt(f.profitTotal)}</strong></div>`;
     }
