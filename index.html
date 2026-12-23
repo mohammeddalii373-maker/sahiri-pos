@@ -78,8 +78,17 @@
     .seg-btn { padding: 9px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; font-weight: 700; }
     .seg-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
-    #page-pos .pos-sticky-wrap { position: sticky; top: 10px; z-index: 30; box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12); border: 1px solid #94a3b8; }
-    #page-pos .search-results { max-height: 460px; overflow-y: auto; }
+    #page-pos.active { display: flex; flex-direction: column; height: calc(100dvh - 108px); min-height: 0; overflow: hidden; }
+    #page-pos .pos-sticky-wrap { flex: 0 0 auto; position: static; z-index: 30; box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08); border: 1px solid #94a3b8; margin-bottom: 12px; }
+    #page-pos .pos-list-card { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; overflow: hidden; margin-bottom: 0; }
+    #page-pos .search-results { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; margin-bottom: 0; }
+    .clip-checks-grid { display: flex; flex-wrap: wrap; gap: 7px; padding: 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); max-height: 118px; overflow-y: auto; }
+    .clip-check-item { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--border); border-radius: 8px; background: #fff; cursor: pointer; font-size: 13px; user-select: none; }
+    .clip-check-item input { margin: 0; width: 16px; height: 16px; min-height: auto; accent-color: var(--primary); }
+    .clip-check-item:has(input:checked) { background: #dbeafe; border-color: var(--primary); color: #1e3a8a; font-weight: 700; }
+    @media (max-width: 860px) {
+      #page-pos.active { height: calc(100dvh - 90px); }
+    }
     .pill-open { background: #fef3c7; color: #92400e; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
     .pill-closed { background: #dcfce7; color: #166534; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
 
@@ -230,9 +239,9 @@
                 <option value="full">البيع كاملة</option>
               </select>
             </div>
-            <div class="field hidden" id="posClipPartWrap">
-              <label>الجزء المطلوب</label>
-              <select id="posClipPartSelect"></select>
+            <div class="field hidden" id="posClipPartWrap" style="grid-column: 1 / -1;">
+              <label>الأجزاء المطلوبة (يمكن اختيار أكثر من قطعة بسعر إجمالي واحد)</label>
+              <div id="posClipPartChecks" class="clip-checks-grid"></div>
             </div>
             <div class="field" id="posQtyWrap">
               <label>الكمية</label>
@@ -264,8 +273,8 @@
         </div>
 
         <!-- مربع البحث والقطع بالأسفل -->
-        <div class="card">
-          <h2 style="margin:0 0 12px;">البحث والقطع (جديد ومستعمل)</h2>
+        <div class="card pos-list-card">
+          <h2 style="margin:0 0 10px;">البحث والقطع (جديد ومستعمل)</h2>
           <div class="form-grid" style="margin-bottom:12px;">
             <div class="field" style="grid-column: span 2;">
               <label>بحث بالاسم أو الكود (يظهر الجديد والمستعمل معاً)</label>
@@ -1460,7 +1469,18 @@
       document.getElementById("posItemCode").value = it.code || "—"; document.getElementById("posPrice").value = it.sell;
       const isClip = it.usedType === "clip"; document.getElementById("posClipModeWrap").classList.toggle("hidden", !isClip); document.getElementById("posQtyWrap").classList.toggle("hidden", isClip);
       const showParts = isClip && document.getElementById("posClipMode").value === "part"; document.getElementById("posClipPartWrap").classList.toggle("hidden", !showParts);
-      if (showParts) document.getElementById("posClipPartSelect").innerHTML = it.parts.map((p, i) => p.sold ? "" : `<option value="${i}">${escapeHtml(p.name)} (${fmt(p.price)})</option>`).join("");
+      if (showParts) {
+        const checksEl = document.getElementById("posClipPartChecks");
+        checksEl.innerHTML = it.parts.map((p, i) => p.sold ? "" : `<label class="clip-check-item"><input type="checkbox" value="${i}" data-price="${Number(p.price || 0)}" /> <span>${escapeHtml(p.name)}</span> <small style="color:var(--muted);">(${fmt(p.price)})</small></label>`).join("");
+        checksEl.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+          cb.addEventListener("change", () => {
+            const checked = Array.from(checksEl.querySelectorAll('input[type="checkbox"]:checked'));
+            if (!checked.length) { document.getElementById("posPrice").value = it.sell; return; }
+            const sum = checked.reduce((acc, el) => acc + Number(el.dataset.price || 0), 0);
+            if (sum > 0) document.getElementById("posPrice").value = sum;
+          });
+        });
+      }
       renderPosSearch();
     };
     document.getElementById("posClipMode").addEventListener("change", () => selectedPosItemId && selectPosItem(selectedPosItemId));
@@ -1506,11 +1526,26 @@
       if (it.usedType === "clip") {
         const mode = document.getElementById("posClipMode").value;
         if (mode === "part") {
-          const idx = Number(document.getElementById("posClipPartSelect").value), part = it.parts[idx]; if (!part || part.sold) return showToast("الجزء غير متاح");
-          const est = it.parts.reduce((s, p) => s + Number(p.price || 0), 0), allocCost = Number((it.cost * (est > 0 ? Number(part.price || 0) / est : 1 / it.parts.length)).toFixed(2));
-          part.sold = true; part.soldPrice = price; it.remainingValue = Math.max(0, Number((it.remainingValue - allocCost).toFixed(2)));
+          const selectedIdxs = Array.from(document.querySelectorAll('#posClipPartChecks input[type="checkbox"]:checked')).map(el => Number(el.value));
+          if (!selectedIdxs.length) return showToast("اختر قطعة واحدة على الأقل من المقدمة");
+          const selectedParts = selectedIdxs.map(i => it.parts[i]);
+          if (selectedParts.some(p => !p || p.sold)) return showToast("أحد الأجزاء المختارة غير متاح");
+          const est = it.parts.reduce((s, p) => s + Number(p.price || 0), 0);
+          const selEst = selectedParts.reduce((s, p) => s + Number(p.price || 0), 0);
+          let allocCost = 0;
+          selectedIdxs.forEach(idx => {
+            const p = it.parts[idx];
+            const sharePrice = selEst > 0 ? Number((price * (Number(p.price || 0) / selEst)).toFixed(2)) : Number((price / selectedIdxs.length).toFixed(2));
+            const partCost = Number((it.cost * (est > 0 ? Number(p.price || 0) / est : 1 / it.parts.length)).toFixed(2));
+            p.sold = true;
+            p.soldPrice = sharePrice;
+            allocCost += partCost;
+          });
+          allocCost = Number(allocCost.toFixed(2));
+          it.remainingValue = Math.max(0, Number((it.remainingValue - allocCost).toFixed(2)));
           const clipSum = getClipSummary(it);
-          saleRecord = { id: "INV-" + Date.now().toString().slice(-6), createdAt: Date.now(), dateISO: new Date().toISOString(), date: new Date().toLocaleString("ar-LY"), section: it.section, itemId: it.id, code: it.code || "—", clipMode: "part", partIdx: idx, desc: `${it.name} — ${part.name}`, qty: 1, unitPrice: price, total: price, costAllocated: allocCost, profit: price - allocCost, customer, customerPhone, paymentMethod, sellerName, sellerPhone, clipSurplus: clipSum.surplus, clipSoldTotal: clipSum.soldTotal, clipListedTotal: clipSum.listedTotal, refunded: false };
+          const namesStr = selectedParts.map(p => p.name).join(" + ");
+          saleRecord = { id: "INV-" + Date.now().toString().slice(-6), createdAt: Date.now(), dateISO: new Date().toISOString(), date: new Date().toLocaleString("ar-LY"), section: it.section, itemId: it.id, code: it.code || "—", clipMode: "part", partIdx: selectedIdxs[0], partIdxs: selectedIdxs, desc: `${it.name} — ${namesStr}`, qty: selectedIdxs.length, unitPrice: Number((price / selectedIdxs.length).toFixed(2)), total: price, costAllocated: allocCost, profit: price - allocCost, customer, customerPhone, paymentMethod, sellerName, sellerPhone, clipSurplus: clipSum.surplus, clipSoldTotal: clipSum.soldTotal, clipListedTotal: clipSum.listedTotal, refunded: false };
         } else {
           const allocCost = it.remainingValue; it.parts.forEach(p => { p.sold = true; p.soldPrice = Number(p.price || 0); }); it.remainingValue = 0;
           saleRecord = { id: "INV-" + Date.now().toString().slice(-6), createdAt: Date.now(), dateISO: new Date().toISOString(), date: new Date().toLocaleString("ar-LY"), section: it.section, itemId: it.id, code: it.code || "—", clipMode: "full", desc: `${it.name} (البيع كاملة)`, qty: 1, unitPrice: price, total: price, costAllocated: allocCost, profit: price - allocCost, customer, customerPhone, paymentMethod, sellerName, sellerPhone, clipSurplus: 0, clipSoldTotal: price, clipListedTotal: it.parts.reduce((s, p) => s + Number(p.price || 0), 0), refunded: false };
@@ -1534,10 +1569,30 @@
       if (s.refunded === toRefunded) return;
       const it = state.items.find(x => x.id === s.itemId);
       if (toRefunded) {
-        if (it) { if (s.clipMode === "part" && it.parts[s.partIdx]) { it.parts[s.partIdx].sold = false; it.parts[s.partIdx].soldPrice = null; it.remainingValue = Number((it.remainingValue + (s.costAllocated || 0)).toFixed(2)); } else if (s.clipMode === "full") { it.parts.forEach(p => { p.sold = false; p.soldPrice = null; }); it.remainingValue = s.costAllocated || it.cost; } else { it.qty += Number(s.qty || 0); it.remainingValue = it.cost * it.qty; } }
+        if (it) {
+          if (s.clipMode === "part") {
+            const idxs = Array.isArray(s.partIdxs) && s.partIdxs.length ? s.partIdxs : (s.partIdx != null ? [s.partIdx] : []);
+            idxs.forEach(i => { if (it.parts[i]) { it.parts[i].sold = false; it.parts[i].soldPrice = null; } });
+            it.remainingValue = Number((it.remainingValue + (s.costAllocated || 0)).toFixed(2));
+          } else if (s.clipMode === "full") { it.parts.forEach(p => { p.sold = false; p.soldPrice = null; }); it.remainingValue = s.costAllocated || it.cost; }
+          else { it.qty += Number(s.qty || 0); it.remainingValue = it.cost * it.qty; }
+        }
         s.refunded = true; s.profit = 0;
       } else {
-        if (it) { if (s.clipMode === "part" && it.parts[s.partIdx]) { it.parts[s.partIdx].sold = true; it.parts[s.partIdx].soldPrice = Number(s.total || 0); it.remainingValue = Math.max(0, Number((it.remainingValue - (s.costAllocated || 0)).toFixed(2))); } else if (s.clipMode === "full") { it.parts.forEach(p => { p.sold = true; p.soldPrice = Number(p.price || 0); }); it.remainingValue = 0; } else { it.qty = Math.max(0, it.qty - Number(s.qty || 0)); it.remainingValue = it.cost * it.qty; } }
+        if (it) {
+          if (s.clipMode === "part") {
+            const idxs = Array.isArray(s.partIdxs) && s.partIdxs.length ? s.partIdxs : (s.partIdx != null ? [s.partIdx] : []);
+            const selEst = idxs.reduce((sum, i) => sum + Number(it.parts[i]?.price || 0), 0);
+            idxs.forEach(i => {
+              if (it.parts[i]) {
+                it.parts[i].sold = true;
+                it.parts[i].soldPrice = selEst > 0 ? Number((Number(s.total || 0) * (Number(it.parts[i].price || 0) / selEst)).toFixed(2)) : Number((Number(s.total || 0) / Math.max(1, idxs.length)).toFixed(2));
+              }
+            });
+            it.remainingValue = Math.max(0, Number((it.remainingValue - (s.costAllocated || 0)).toFixed(2)));
+          } else if (s.clipMode === "full") { it.parts.forEach(p => { p.sold = true; p.soldPrice = Number(p.price || 0); }); it.remainingValue = 0; }
+          else { it.qty = Math.max(0, it.qty - Number(s.qty || 0)); it.remainingValue = it.cost * it.qty; }
+        }
         s.refunded = false; s.profit = Number(s.total || 0) - Number(s.costAllocated || 0);
       }
     }
@@ -1559,7 +1614,15 @@
         s.unitPrice = s.qty ? Number((s.total / s.qty).toFixed(2)) : s.total;
         if (s.clipMode === "part") {
           const it = state.items.find(x => x.id === s.itemId);
-          if (it && it.parts[s.partIdx] && !s.refunded) it.parts[s.partIdx].soldPrice = s.total;
+          if (it && !s.refunded) {
+            const idxs = Array.isArray(s.partIdxs) && s.partIdxs.length ? s.partIdxs : (s.partIdx != null ? [s.partIdx] : []);
+            const selEst = idxs.reduce((sum, i) => sum + Number(it.parts[i]?.price || 0), 0);
+            idxs.forEach(i => {
+              if (it.parts[i]) {
+                it.parts[i].soldPrice = selEst > 0 ? Number((s.total * (Number(it.parts[i].price || 0) / selEst)).toFixed(2)) : Number((s.total / Math.max(1, idxs.length)).toFixed(2));
+              }
+            });
+          }
         }
         if (isAdmin) s.costAllocated = Number(d.costAllocated || 0);
         applySaleStatusChange(s, d.status === "refunded"); if (!s.refunded) s.profit = s.total - Number(s.costAllocated || 0);
