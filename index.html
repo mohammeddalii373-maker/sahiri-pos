@@ -1802,9 +1802,9 @@
       const validSales = state.sales.filter(s => !s.refunded), salesTotal = validSales.reduce((a, b) => a + b.total, 0), soldCostTotal = validSales.reduce((a, b) => a + (b.costAllocated || 0), 0), profitTotal = validSales.reduce((a, b) => a + (b.profit || 0), 0), refundedTotal = state.sales.filter(s => s.refunded).reduce((a, b) => a + b.total, 0);
       const expTotal = state.expenses.reduce((a, b) => a + b.amount, 0), capIn = state.capital.filter(c => c.dir === "in").reduce((a, b) => a + b.amount, 0), capOut = state.capital.filter(c => c.dir === "out").reduce((a, b) => a + b.amount, 0), netCapital = capIn - capOut;
       const invCostNow = state.items.reduce((a, b) => a + (b.usedType === "clip" ? Number(b.remainingValue || 0) : Number(b.cost || 0) * Number(b.qty || 0)), 0);
-      const invPurchaseHistory = state.items.reduce((a, b) => a + (b.usedType === "clip" ? Number(b.cost || 0) : Number(b.cost || 0) * Number(b.initialQty ?? b.qty ?? 0)), 0);
       const invSellNow = state.items.reduce((a, b) => a + computeItemSellNow(b), 0);
-      const invSellHistory = state.items.reduce((a, b) => a + computeItemSellAll(b), 0);
+      const invPurchaseHistory = invCostNow + soldCostTotal;
+      const invSellHistory = invSellNow + salesTotal;
       const totalPurchaseWithSold = invPurchaseHistory;
       const totalSellWithSold = invSellHistory;
       return { validSalesCount: validSales.length, salesTotal, refundedTotal, soldCostTotal, profitTotal, expTotal, netCapital, invCostNow, invPurchaseHistory, invSellNow, invSellHistory, totalPurchaseWithSold, totalSellWithSold, cashOnHand: netCapital + salesTotal - expTotal };
