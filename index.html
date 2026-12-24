@@ -161,21 +161,26 @@
       .login-card { padding: 20px; }
     }
     @media print {
-      @page { size: A4 portrait; margin: 10mm; }
-      html, body { width: 100%; background: #fff !important; margin: 0 !important; padding: 0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      @page { size: A4 portrait; margin: 8mm; }
+      html, body { width: 100%; height: auto !important; background: #fff !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       .app-shell, .toast, .modal-actions { display: none !important; }
-      .modal-backdrop { position: static !important; background: none !important; padding: 0 !important; display: block !important; inset: auto !important; }
-      .modal { box-shadow: none !important; max-width: 100% !important; width: 100% !important; border: 2px solid #000 !important; border-radius: 0 !important; padding: 14mm 12mm !important; max-height: none !important; overflow: visible !important; min-height: 270mm; display: flex; flex-direction: column; }
-      .invoice-head { border-bottom: 2px solid #000 !important; }
+      .modal-backdrop { position: static !important; background: none !important; padding: 0 !important; margin: 0 !important; display: block !important; inset: auto !important; width: 100% !important; height: auto !important; }
+      .modal { box-shadow: none !important; max-width: 100% !important; width: 100% !important; height: auto !important; min-height: 0 !important; border: 2px solid #000 !important; border-radius: 0 !important; padding: 8mm 8mm !important; margin: 0 !important; max-height: none !important; overflow: visible !important; display: block !important; }
+      .invoice-head { border-bottom: 2px solid #000 !important; padding-bottom: 8px !important; margin-bottom: 10px !important; break-inside: avoid; page-break-inside: avoid; }
+      .invoice-info-table, .invoice-total-box, .invoice-policy-box, .invoice-sign-grid, .invoice-footer { break-inside: avoid; page-break-inside: avoid; }
+      .invoice-info-table { margin-bottom: 10px !important; }
       .invoice-info-table th, .invoice-info-table td,
-      .invoice-table th, .invoice-table td { border: 1px solid #000 !important; color: #000 !important; }
+      .invoice-table th, .invoice-table td { border: 1px solid #000 !important; color: #000 !important; padding: 6px 8px !important; }
       .invoice-info-table th { background: #f2f2f2 !important; }
+      .invoice-table { margin-bottom: 10px !important; }
       .invoice-table th { background: #e6e6e6 !important; }
-      .invoice-total-box { background: #f2f2f2 !important; border: 2px solid #000 !important; color: #000 !important; }
-      .invoice-policy-box { background: #fafafa !important; border: 1.5px solid #000 !important; color: #000 !important; }
-      .invoice-sign-grid { border: 1px solid #000 !important; margin-top: auto; }
+      .invoice-table tr { break-inside: avoid; page-break-inside: avoid; }
+      .invoice-total-box { background: #f2f2f2 !important; border: 2px solid #000 !important; color: #000 !important; padding: 8px 12px !important; margin-bottom: 8px !important; }
+      .invoice-policy-box { background: #fafafa !important; border: 1.5px solid #000 !important; color: #000 !important; padding: 8px 10px !important; margin-top: 8px !important; }
+      .invoice-sign-grid { border: 1px solid #000 !important; margin-top: 12px !important; }
+      .invoice-sign-cell { padding: 10px 12px 22px !important; }
       .invoice-sign-cell:first-child { border-left: 1px solid #000 !important; }
-      .invoice-footer { border-top: 1px solid #000 !important; color: #000 !important; }
+      .invoice-footer { border-top: 1px solid #000 !important; color: #000 !important; margin-top: 10px !important; padding-top: 8px !important; }
     }
   </style>
 </head>
@@ -773,7 +778,7 @@
   <div id="toast" class="toast hidden"></div>
 
   <script>
-    const APP_BUILD_VERSION = "2026-12-24-v13";
+    const APP_BUILD_VERSION = "2026-12-24-v14";
     const CLIP_PARTS = [
       "فنار يمين", "فنار يسار", "فلطوري يمين", "فلطوري يسار",
       "صدر", "بروانطي", "ماسكارينا", "ريداتوري ماء", "ريداتوري تكييف", "مروحة فقط"
