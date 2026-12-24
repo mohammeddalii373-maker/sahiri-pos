@@ -163,8 +163,8 @@
     @media print {
       @page { size: A4 portrait; margin: 8mm; }
       html, body { width: 100%; height: auto !important; background: #fff !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      .app-shell, .toast, .modal-actions { display: none !important; }
-      .modal-backdrop { position: static !important; background: none !important; padding: 0 !important; margin: 0 !important; display: block !important; inset: auto !important; width: 100% !important; height: auto !important; }
+      .login-wrap, .app-shell, .toast, .modal-actions, #editModal, #qrScanModal, .modal-backdrop.hidden { display: none !important; }
+      #invoiceModal:not(.hidden) { position: static !important; background: none !important; padding: 0 !important; margin: 0 !important; display: block !important; inset: auto !important; width: 100% !important; height: auto !important; }
       .modal { box-shadow: none !important; max-width: 100% !important; width: 100% !important; height: auto !important; min-height: 0 !important; border: 2px solid #000 !important; border-radius: 0 !important; padding: 8mm 8mm !important; margin: 0 !important; max-height: none !important; overflow: visible !important; display: block !important; }
       .invoice-head { border-bottom: 2px solid #000 !important; padding-bottom: 8px !important; margin-bottom: 10px !important; break-inside: avoid; page-break-inside: avoid; }
       .invoice-info-table, .invoice-total-box, .invoice-policy-box, .invoice-sign-grid, .invoice-footer { break-inside: avoid; page-break-inside: avoid; }
@@ -778,7 +778,7 @@
   <div id="toast" class="toast hidden"></div>
 
   <script>
-    const APP_BUILD_VERSION = "2026-12-24-v14";
+    const APP_BUILD_VERSION = "2026-12-24-v15";
     const CLIP_PARTS = [
       "فنار يمين", "فنار يسار", "فلطوري يمين", "فلطوري يسار",
       "صدر", "بروانطي", "ماسكارينا", "ريداتوري ماء", "ريداتوري تكييف", "مروحة فقط"
