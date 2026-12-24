@@ -116,12 +116,23 @@
     .toast { position: fixed; bottom: 18px; left: 18px; background: #0f172a; color: #fff; padding: 12px 16px; border-radius: 12px; box-shadow: var(--shadow); z-index: 9999; font-size: 14px; }
     .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.55); display: grid; place-items: center; padding: 16px; z-index: 5000; }
     .modal { width: 100%; max-width: 580px; background: #fff; border-radius: 16px; padding: 22px; max-height: 90vh; overflow-y: auto; }
-    .invoice-head { display: flex; justify-content: space-between; gap: 12px; align-items: start; border-bottom: 2px solid var(--border); padding-bottom: 12px; margin-bottom: 14px; }
-    .invoice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; font-size: 13.5px; margin-bottom: 12px; }
-    .invoice-table { width: 100%; border-collapse: collapse; margin: 10px 0 12px; font-size: 13.5px; }
-    .invoice-table th, .invoice-table td { border: 1px solid var(--border); padding: 8px 10px; text-align: right; white-space: normal; }
-    .invoice-total-box { display: flex; justify-content: space-between; align-items: center; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; font-weight: 700; }
-    .invoice-footer { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); font-size: 12.5px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    .invoice-sheet { border: 2px solid #0f172a; padding: 14px; background: #fff; color: #000; }
+    .invoice-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 12px; }
+    .invoice-brand-title { margin: 0; font-size: 20px; font-weight: 800; color: #000; }
+    .invoice-meta-line { color: #334155; display: block; margin-top: 4px; font-size: 13px; font-weight: 600; }
+    .invoice-info-table { width: 100%; border-collapse: collapse; margin: 0 0 14px; font-size: 13.5px; }
+    .invoice-info-table th, .invoice-info-table td { border: 1px solid #0f172a; padding: 8px 10px; text-align: right; white-space: normal; }
+    .invoice-info-table th { background: #f1f5f9; color: #000; font-weight: 700; width: 18%; }
+    .invoice-info-table td { width: 32%; background: #fff; color: #000; }
+    .invoice-table { width: 100%; border-collapse: collapse; margin: 0 0 14px; font-size: 13.5px; }
+    .invoice-table th, .invoice-table td { border: 1px solid #0f172a; padding: 9px 10px; text-align: right; white-space: normal; color: #000; }
+    .invoice-table th { background: #e2e8f0; font-weight: 800; }
+    .invoice-total-box { display: flex; justify-content: space-between; align-items: center; background: #f1f5f9; border: 2px solid #0f172a; padding: 11px 14px; font-weight: 800; font-size: 16px; color: #000; margin-bottom: 12px; }
+    .invoice-policy-box { border: 1.5px solid #0f172a; background: #f8fafc; padding: 10px 14px; margin-top: 12px; font-size: 13.5px; font-weight: 700; text-align: center; color: #000; }
+    .invoice-sign-grid { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #0f172a; margin-top: 14px; }
+    .invoice-sign-cell { padding: 12px 14px 28px; font-size: 13px; font-weight: 700; color: #000; }
+    .invoice-sign-cell:first-child { border-left: 1px solid #0f172a; }
+    .invoice-footer { margin-top: 12px; padding-top: 10px; border-top: 1px solid #0f172a; font-size: 12.5px; color: #000; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-weight: 600; }
     video#qrVideo { width: 100%; max-height: 260px; border-radius: 12px; background: #0f172a; object-fit: cover; }
 
     .mobile-menu-btn { display: none; }
@@ -150,11 +161,21 @@
       .login-card { padding: 20px; }
     }
     @media print {
-      body { background: #fff; }
+      @page { size: A4 portrait; margin: 10mm; }
+      html, body { width: 100%; background: #fff !important; margin: 0 !important; padding: 0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       .app-shell, .toast, .modal-actions { display: none !important; }
-      .modal-backdrop { position: static; background: none; padding: 0; display: block; }
-      .modal { box-shadow: none; max-width: 100%; border: 0; padding: 0; max-height: none; overflow: visible; }
-      .invoice-total-box { background: #fff !important; border-color: #000 !important; }
+      .modal-backdrop { position: static !important; background: none !important; padding: 0 !important; display: block !important; inset: auto !important; }
+      .modal { box-shadow: none !important; max-width: 100% !important; width: 100% !important; border: 2px solid #000 !important; border-radius: 0 !important; padding: 14mm 12mm !important; max-height: none !important; overflow: visible !important; min-height: 270mm; display: flex; flex-direction: column; }
+      .invoice-head { border-bottom: 2px solid #000 !important; }
+      .invoice-info-table th, .invoice-info-table td,
+      .invoice-table th, .invoice-table td { border: 1px solid #000 !important; color: #000 !important; }
+      .invoice-info-table th { background: #f2f2f2 !important; }
+      .invoice-table th { background: #e6e6e6 !important; }
+      .invoice-total-box { background: #f2f2f2 !important; border: 2px solid #000 !important; color: #000 !important; }
+      .invoice-policy-box { background: #fafafa !important; border: 1.5px solid #000 !important; color: #000 !important; }
+      .invoice-sign-grid { border: 1px solid #000 !important; margin-top: auto; }
+      .invoice-sign-cell:first-child { border-left: 1px solid #000 !important; }
+      .invoice-footer { border-top: 1px solid #000 !important; color: #000 !important; }
     }
   </style>
 </head>
@@ -752,7 +773,7 @@
   <div id="toast" class="toast hidden"></div>
 
   <script>
-    const APP_BUILD_VERSION = "2026-12-22-v12";
+    const APP_BUILD_VERSION = "2026-12-24-v13";
     const CLIP_PARTS = [
       "فنار يمين", "فنار يسار", "فلطوري يمين", "فلطوري يسار",
       "صدر", "بروانطي", "ماسكارينا", "ريداتوري ماء", "ريداتوري تكييف", "مروحة فقط"
@@ -1701,20 +1722,47 @@
       const clipSum = it?.usedType === "clip" ? getClipSummary(it) : null;
       const surplus = clipSum?.surplus ? clipSum.surplus : Number(s.clipSurplus || 0);
       const surplusHtml = surplus > 0 ? `<div class="invoice-total-box" style="margin-top:8px;background:#ecfdf5;border-color:#10b981;color:#065f46;"><span>إجمالي بيع المقدمة مع الزائد</span><span>${fmt(clipSum ? clipSum.soldTotal : s.total)} (الزائد: ${fmt(surplus)})</span></div>` : "";
-      document.getElementById("modalTitle").textContent = "فاتورة ضريبية / بيع — السحيري لقطع الغيار";
+      document.getElementById("modalTitle").textContent = "فاتورة بيع — السحيري لقطع غيار السيارات";
       document.getElementById("invMeta").textContent = `رقم الفاتورة: ${s.id} | التاريخ: ${s.date}`;
       document.getElementById("invBody").innerHTML = `
-        <div class="invoice-grid">
-          <div><strong>العميل:</strong> ${escapeHtml(s.customer || "—")}</div>
-          <div><strong>هاتف العميل:</strong> ${escapeHtml(customerPhone)}</div>
-          <div><strong>البائع / العامل:</strong> ${escapeHtml(sellerName)}</div>
-          <div><strong>هاتف البائع:</strong> ${escapeHtml(sellerPhone || "—")}</div>
-          <div><strong>طريقة الدفع:</strong> ${escapeHtml(s.paymentMethod || "نقدي")}</div>
-          <div><strong>الحالة:</strong> ${s.refunded ? "مسترجعة" : "مكتملة"}</div>
-        </div>
+        <table class="invoice-info-table">
+          <tbody>
+            <tr>
+              <th>رقم الفاتورة</th>
+              <td>${escapeHtml(s.id)}</td>
+              <th>التاريخ</th>
+              <td>${escapeHtml(s.date || "—")}</td>
+            </tr>
+            <tr>
+              <th>العميل</th>
+              <td>${escapeHtml(s.customer || "—")}</td>
+              <th>هاتف العميل</th>
+              <td>${escapeHtml(customerPhone)}</td>
+            </tr>
+            <tr>
+              <th>البائع / العامل</th>
+              <td>${escapeHtml(sellerName)}</td>
+              <th>هاتف البائع</th>
+              <td>${escapeHtml(sellerPhone || "—")}</td>
+            </tr>
+            <tr>
+              <th>طريقة الدفع</th>
+              <td>${escapeHtml(s.paymentMethod || "نقدي")}</td>
+              <th>حالة الفاتورة</th>
+              <td>${s.refunded ? "مسترجعة" : "مكتملة"}</td>
+            </tr>
+          </tbody>
+        </table>
         <table class="invoice-table">
           <thead>
-            <tr><th>القسم</th><th>الكود</th><th>البيان</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr>
+            <tr>
+              <th style="width:16%;">القسم</th>
+              <th style="width:16%;">الكود</th>
+              <th style="width:32%;">البيان / الصنف</th>
+              <th style="width:10%;">الكمية</th>
+              <th style="width:13%;">سعر الوحدة</th>
+              <th style="width:13%;">الإجمالي</th>
+            </tr>
           </thead>
           <tbody>
             <tr>
@@ -1723,7 +1771,7 @@
               <td>${escapeHtml(s.desc || "")}</td>
               <td>${qty}</td>
               <td>${fmt(unitPrice)}</td>
-              <td>${fmt(s.total)}</td>
+              <td><strong>${fmt(s.total)}</strong></td>
             </tr>
           </tbody>
         </table>
@@ -1732,8 +1780,15 @@
           <span>${fmt(s.total)}</span>
         </div>
         ${surplusHtml}
+        <div class="invoice-policy-box">
+          تنبيه مهم: مدة الاستبدال أو الترجيع خلال 24 ساعة من تاريخ الفاتورة.
+        </div>
+        <div class="invoice-sign-grid">
+          <div class="invoice-sign-cell">توقيع البائع: _______________________</div>
+          <div class="invoice-sign-cell">توقيع المستلم: _______________________</div>
+        </div>
         <div class="invoice-footer">
-          <span>شكراً لتعاملكم مع السحيري لقطع الغيار</span>
+          <span>شكراً لتعاملكم مع السحيري لقطع غيار السيارات</span>
           <span>المرجع: ${escapeHtml(s.id)}</span>
         </div>
       `;
@@ -2034,6 +2089,30 @@
     window.addEventListener("online", updateNetStatus); window.addEventListener("offline", updateNetStatus);
     updateNetStatus(); if (session) bootApp();
 
+    async function checkForAppUpdate() {
+      if (!navigator.onLine) return;
+      try {
+        const res = await fetch(`${window.location.pathname}?_check=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const html = await res.text();
+        const m = html.match(/const\s+APP_BUILD_VERSION\s*=\s*"([^"]+)"/);
+        const remoteVer = m ? m[1] : "";
+        if (remoteVer && remoteVer !== APP_BUILD_VERSION) {
+          if (sessionStorage.getItem("sahiri_reloaded_for") === remoteVer) return;
+          sessionStorage.setItem("sahiri_reloaded_for", remoteVer);
+          if ("caches" in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map(k => caches.delete(k)));
+          }
+          if ("serviceWorker" in navigator) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map(r => r.update()));
+          }
+          window.location.replace(`${window.location.pathname}?v=${encodeURIComponent(remoteVer)}`);
+        }
+      } catch {}
+    }
+
     if ("serviceWorker" in navigator) {
       let swReloading = false;
       navigator.serviceWorker.addEventListener("controllerchange", () => {
@@ -2042,12 +2121,18 @@
         window.location.reload();
       });
       window.addEventListener("load", async () => {
+        await checkForAppUpdate();
         try {
           const reg = await navigator.serviceWorker.register(`./sw.js?v=${encodeURIComponent(APP_BUILD_VERSION)}`, { updateViaCache: "none" });
           await reg.update();
           if (reg.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" });
         } catch {}
       });
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") checkForAppUpdate();
+      });
+    } else {
+      window.addEventListener("load", checkForAppUpdate);
     }
   </script>
 </body>
